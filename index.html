@@ -1042,6 +1042,10 @@
 <div class="modal-overlay" id="equip-modal-overlay" onclick="closeEquipModalOutside(event)">
   <div class="modal">
     <h2 class="modal-title" id="equip-modal-title">Nouvel &#233;l&#233;ment</h2>
+    <div class="form-row">
+      <label class="form-label" for="ef-parent">Rang&#233; dans</label>
+      <select class="form-select" id="ef-parent"></select>
+    </div>
     <div class="form-row-2">
       <div class="form-row">
         <label class="form-label">Nom</label>
@@ -1107,6 +1111,7 @@
     </div>
     <div class="form-error" id="ef-error"></div>
     <div class="modal-footer">
+      <button class="btn-cancel ef-delete" id="ef-delete" onclick="deleteFromModal()">Supprimer</button>
       <button class="btn-cancel" onclick="closeEquipModal()">Annuler</button>
       <button class="btn-save" onclick="saveEquip()">Enregistrer</button>
     </div>
@@ -1737,10 +1742,6 @@ function equipListAt(path) {
   const n = equipNodeAt(path);
   return n ? n.items : DATA.equip;
 }
-function equipDrill(id) { equipPath.push(id); renderView(); }
-function equipUp() { equipPath.pop(); renderView(); }
-function equipGoTo(i) { equipPath = equipPath.slice(0, i); renderView(); }
-
 // ── agrégats : un sac coûte ce qu'il contient ──
 function equipTotal(node) {
   let sum = +node.prix || 0;
@@ -1762,9 +1763,6 @@ function equipWeight(node) {
 // On ne compte que les OBJETS FINAUX (feuilles, sans enfants). Un contenant
 // (sac, trousse, dossier) n'est pas compté : il ne fait que regrouper.
 // Les "personnes" (Théo, Valentine) ne comptent pas non plus.
-function isLeafItem(n) {
-  return (!n.items || n.items.length === 0) && n.type !== 'personne';
-}
 // {have, need} sur tout le sous-arbre d'un nœud
 function equipOwnStats(node) {
   let have = 0, need = 0;
@@ -1790,126 +1788,6 @@ function equipOwnStatsAll() {
 function fmtWeight(g) {
   if (!g) return '';
   return g >= 1000 ? (g/1000).toFixed(g % 1000 ? 1 : 0) + ' kg' : g + ' g';
-}
-
-// ── vue ──
-function buildEquip() {
-  ensureEquip();
-  const node = equipNodeAt(equipPath);
-  const list = equipListAt(equipPath);
-
-  // fil d'ariane
-  let crumbs = `<button class="crumb ${equipPath.length?'':'on'}" onclick="equipGoTo(0)">Tout</button>`;
-  equipPath.forEach((id, i) => {
-    const n = equipNodeAt(equipPath.slice(0, i+1));
-    if (!n) return;
-    crumbs += `<span class="crumb-sep">›</span>
-      <button class="crumb ${i===equipPath.length-1?'on':''}" onclick="equipGoTo(${i+1})">${n.emoji||''} ${esc(n.nom)}</button>`;
-  });
-
-  // en-tête du nœud courant (le "zoom")
-  let head = '';
-  if (node) {
-    const total = equipTotal(node), cnt = equipCount(node), w = equipWeight(node);
-    head = `
-    <div class="equip-focus">
-      <div class="equip-focus-visual">
-        ${node.photo
-          ? `<img src="${esc(node.photo)}" alt="${esc(node.nom)}" onclick="openLightbox('${esc(node.photo)}', event)">`
-          : `<div class="equip-focus-emoji">${node.emoji||'📦'}</div>`}
-      </div>
-      <div class="equip-focus-body">
-        <div class="equip-focus-type">${esc(node.type||'')}</div>
-        <h2 class="equip-focus-title">${esc(node.nom)}</h2>
-        ${node.note?`<p class="equip-focus-note">${esc(node.note)}</p>`:''}
-        <div class="equip-stats">
-          ${node.prix?`<span><b>${(+node.prix).toLocaleString()} €</b> l'objet</span>`:''}
-          ${cnt?`<span><b>${cnt}</b> élément${cnt>1?'s':''} dedans</span>`:''}
-          ${total?`<span><b>${total.toLocaleString()} €</b> au total</span>`:''}
-          ${w?`<span><b>${fmtWeight(w)}</b> au total</span>`:''}
-        </div>
-        ${(() => { const s = equipOwnStats(node); return s.need ? ownProgressHtml(s.have, s.need, 'Contenu de ' + esc(node.nom)) : ''; })()}
-        ${(node.liens||[]).length?`<div class="equip-links">
-          ${node.liens.map((l,i)=>`<a class="equip-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
-            <span class="equip-link-host">${esc(linkHost(l.url))}</span>
-            <span class="equip-link-label">${esc(l.label||l.url)}</span>
-            ${l.prix?`<span class="equip-link-prix">${esc(l.prix)}</span>`:''}
-          </a>`).join('')}
-        </div>`:''}
-        <div class="equip-focus-actions">
-          <button class="card-action-btn primary" onclick="openEquipModal(null, ${JSON.stringify(equipPath).replace(/"/g,'&quot;')})">+ Ajouter dedans</button>
-          <button class="card-action-btn" onclick="openEquipModal('${node.id}')">Modifier</button>
-          ${node.source==='user'?`<button class="card-action-btn danger" onclick="deleteEquip('${node.id}')">Supprimer</button>`:''}
-        </div>
-      </div>
-    </div>`;
-  }
-
-  // grille des enfants
-  const cards = list.map(n => {
-    const total = equipTotal(n), cnt = equipCount(n), w = equipWeight(n);
-    const leaf = isLeafItem(n);
-    const owned = leaf && n.possede;
-    const s = leaf ? null : equipOwnStats(n);
-    return `
-    <div class="equip-card ${owned?'owned':''}" onclick="equipDrill('${n.id}')">
-      <div class="equip-card-visual">
-        ${n.photo ? `<img src="${esc(n.photo)}" alt="">`
-                  : `<span class="equip-card-emoji">${n.emoji||'📦'}</span>`}
-        ${cnt?`<span class="equip-badge">${cnt}</span>`:''}
-        ${leaf ? `<button class="own-toggle ${owned?'on':''}" title="${owned?'Possédé':'À réunir'}"
-                    onclick="togglePossede('${n.id}', event)">${owned?'✓':''}</button>` : ''}
-      </div>
-      <div class="equip-card-body">
-        <div class="equip-card-title">${esc(n.nom)}</div>
-        <div class="equip-card-meta">
-          ${total?`${total.toLocaleString()} €`:'—'}${w?` · ${fmtWeight(w)}`:''}
-        </div>
-        ${s && s.need ? `<div class="equip-card-own">${s.have}/${s.need} réuni${s.have>1?'s':''}</div>` : ''}
-        ${(n.liens||[]).length?`<div class="equip-card-links">🔗 ${n.liens.length} lien${n.liens.length>1?'s':''}</div>`:''}
-      </div>
-    </div>`;
-  }).join('');
-
-  const emptyMsg = node
-    ? `Rien dans ${esc(node.nom)} pour l'instant.`
-    : `Aucun élément.`;
-
-  // bandeau global (uniquement à la racine "Tout")
-  const globalStats = equipOwnStatsAll();
-  const globalBanner = (!equipPath.length && globalStats.need)
-    ? `<div class="equip-global">${ownProgressHtml(globalStats.have, globalStats.need, 'Préparation du sac', true)}</div>`
-    : '';
-
-  return `
-  <div class="equip-wrap">
-    <div class="equip-bar">
-      <div class="equip-crumbs">${crumbs}</div>
-      ${equipPath.length?`<button class="chip" onclick="equipUp()">↑ Remonter</button>`:''}
-      <button class="chip add" onclick="openEquipModal(null, ${JSON.stringify(equipPath).replace(/"/g,'&quot;')})">+ Ajouter</button>
-    </div>
-    ${globalBanner}
-    ${head}
-    ${list.length
-      ? `<div class="equip-grid">${cards}</div>`
-      : `<div class="equip-empty">${emptyMsg}<br><span>Clique sur « + Ajouter » pour commencer.</span></div>`}
-  </div>`;
-}
-
-// Barre de progression « possédé / à acheter »
-function ownProgressHtml(have, need, label, big) {
-  const pct = need ? Math.round(have / need * 100) : 0;
-  const done = have >= need && need > 0;
-  return `
-  <div class="own-progress ${big?'big':''} ${done?'done':''}">
-    <div class="own-progress-head">
-      <span class="own-progress-label">${esc(label||'Possédé')}</span>
-      <span class="own-progress-num"><b>${have}</b> / ${need} <span class="own-progress-pct">· ${pct}%</span></span>
-    </div>
-    <div class="own-progress-track"><div class="own-progress-fill" style="width:${pct}%"></div></div>
-    ${done ? `<div class="own-progress-msg">✅ Tout est réuni !</div>`
-           : `<div class="own-progress-msg">Il reste ${need-have} objet${need-have>1?'s':''} à réunir</div>`}
-  </div>`;
 }
 
 function linkHost(url) {
@@ -3672,6 +3550,7 @@ document.addEventListener('keydown', e => {
 // init() est lancé après le chargement de journey.js
 </script>
 <script src="journey.js"></script>
+<script src="equip.js"></script>
 <script src="cloud.js"></script>
 <script>init();</script>
 </body>
