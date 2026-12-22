@@ -110,6 +110,8 @@ function stageDetail(s, list) {
       <button class="card-action-btn primary" onclick="editEtape('${e.id}', event)">Modifier</button>
       <button class="card-action-btn" onclick="moveEtape('${e.id}', -1, event)">Placer plus tôt</button>
       <button class="card-action-btn" onclick="moveEtape('${e.id}', 1, event)">Placer plus tard</button>
+      <button class="card-action-btn" onclick="openInsertModal('${prev ? prev.e.id : ''}')">Intercaler avant</button>
+      <button class="card-action-btn" onclick="openInsertModal('${e.id}')">Intercaler après</button>
       <button class="card-action-btn danger" onclick="deleteEtape('${e.id}', event)">Supprimer</button>
     </div>
   </aside>
@@ -138,7 +140,8 @@ function buildTimeline() {
     <div class="hero-text" id="hero-text" aria-live="polite">${heroText(s)}</div>
     <div class="rail-wrap">
       <div class="rail" id="rail">
-        ${list.map(x => `
+        ${list.map((x, i) => `
+          ${i ? `<button class="rail-insert" onclick="openInsertModal('${list[i - 1].e.id}')" aria-label="Intercaler une étape entre ${esc(list[i - 1].e.ville)} et ${esc(x.e.ville)}">+</button>` : ''}
           <button class="rail-card ${x === s ? 'on' : ''}" data-id="${x.e.id}" onclick="selectStage('${x.e.id}')">
             ${photoTag(x.e, 500, 'rail-img')}
             <span class="rail-info"><small>${dayLabel(x)}</small>${esc(x.e.ville)}</span>
@@ -242,3 +245,48 @@ document.addEventListener('keydown', ev => {
 window.addEventListener('scroll', () => {
   document.body.classList.toggle('scrolled', window.scrollY > 40);
 }, { passive: true });
+
+// ── Intercaler une étape ──
+// Le formulaire propose l'endroit de l'itinéraire où la placer ('' = tout au début).
+const openStageForm = openAddModal;
+openAddModal = function (afterId) {
+  openStageForm();
+  const list = stageList();
+  if (typeof afterId !== 'string') afterId = list.length ? list[list.length - 1].e.id : '';
+  const select = document.getElementById('f-position');
+  select.innerHTML = '<option value="">Au tout début</option>' +
+    list.map(s => `<option value="${s.e.id}">Après ${esc(s.e.ville)}</option>`).join('');
+  select.value = afterId;
+  document.getElementById('f-position-row').hidden = false;
+  // on reprend le pays de l'étape voisine
+  const near = list.find(s => s.e.id === afterId) || list[0];
+  if (near) document.getElementById('f-pays').value = near.e.pays;
+};
+
+function openInsertModal(afterId) { openAddModal(afterId); }
+
+const editStageForm = editEtape;
+editEtape = function (id, event) {
+  editStageForm(id, event);
+  document.getElementById('f-position-row').hidden = true;
+};
+
+const saveStageForm = saveEtape;
+saveEtape = function () {
+  if (editingId) return saveStageForm();
+  if (!document.getElementById('f-ville').value.trim()) {
+    document.getElementById('f-ville').focus();
+    return;
+  }
+  const afterId = document.getElementById('f-position').value;
+  const before = new Set(DATA.etapes.map(e => e.id));
+  saveStageForm();
+  const added = DATA.etapes.find(e => !before.has(e.id));
+  if (!added) return;
+  const order = DATA.etapes.filter(e => e !== added).sort((a, b) => a.ordre - b.ordre);
+  order.splice(order.findIndex(e => e.id === afterId) + 1, 0, added);
+  order.forEach((e, i) => e.ordre = i + 1);
+  selectedStage = added.id;
+  saveLocal();
+  render();
+};

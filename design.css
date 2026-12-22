@@ -200,8 +200,58 @@ body[data-view="equip"] #stats-grid, body[data-view="equip"] #season-alert-box {
 .ef-delete { margin-right: auto; color: var(--danger); }
 .ef-delete[hidden] { display: none; }
 
+/* ── carte ── */
+body[data-view="carte"] #content { padding-top: 16px; padding-bottom: 16px; }
+.carte { display: flex; flex-direction: column; gap: 12px; }
+.map-stages { display: flex; gap: 8px; overflow-x: auto; padding: 3px; scrollbar-width: thin; }
+.map-stage { position: relative; flex: 0 0 150px; height: 74px; border: 0; border-radius: 14px; overflow: hidden; background: #16505c; color: #fff; cursor: pointer; text-align: left; }
+.map-stage-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.map-stage span { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 10px;
+  background: linear-gradient(transparent 10%, rgba(3,20,26,.88)); font: 700 14px/1.15 var(--display); }
+.map-stage small { font: 400 11px 'Figtree', system-ui, sans-serif; opacity: .85; }
+.map-stage.all { flex-basis: 110px; padding: 10px; background: var(--ink); font: 700 15px var(--display); }
+.map-stage.on { box-shadow: 0 0 0 3px #ffb22e; }
+.map-body { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 12px; height: max(480px, calc(100svh - 195px)); }
+.map-panel { display: flex; flex-direction: column; min-height: 0; background: #fff; border-radius: 18px; overflow: hidden; }
+.map-panel-head { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-bottom: 1px solid var(--paper2); max-height: 60%; overflow-y: auto; flex: 0 0 auto; }
+.map-panel .filter-search { flex: 0 0 auto; border-radius: 30px; padding: 10px 16px; font-size: 14px; }
+.map-panel summary { cursor: pointer; font-size: 13px; color: #5e757b; }
+.map-panel details .filter-row { margin-top: 10px; }
+.map-panel-count { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #5e757b; }
+.map-add { margin-left: auto; border: 0; border-radius: 30px; background: var(--ink); color: #fff; padding: 8px 14px; cursor: pointer; font: 600 13px 'Figtree', system-ui, sans-serif; }
+.map-panel .poi-list { flex: 1; min-height: 0; max-height: none; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; }
+.map-trace { align-self: flex-start; padding: 8px 14px; }
+.map-stage-area { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.map-stage-area #map { flex: 1; height: auto; border: 0; border-radius: 18px; }
+.map-popup .pop-photo { display: block; width: 100%; height: 110px; object-fit: cover; }
+
+/* ── intercaler une étape ── */
+.rail-insert { flex: 0 0 32px; align-self: center; width: 32px; height: 32px; margin: 0 -6px; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.55); background: rgba(3,20,26,.55); color: #fff; font-size: 20px; line-height: 1; }
+.rail-insert:hover { background: #ffb22e; border-color: #ffb22e; color: var(--ink); }
+#f-position-row[hidden] { display: none; }
+
+/* fiche sur la carte */
+.map-popup { left: auto !important; top: auto !important; right: 12px; bottom: 34px; transform: none;
+  width: min(290px, calc(100% - 24px)); max-height: calc(100% - 90px); overflow-y: auto; }
+.map-popup::after { display: none; }
+.map-popup .pop-head { display: flex; align-items: flex-start; gap: 8px; }
+.map-popup .pop-head > div { flex: 1; min-width: 0; }
+.map-popup .pop-title { font: 700 17px/1.2 var(--display); }
+.map-popup .pop-sub { font-size: 12px; color: #5e757b; }
+.map-popup .pop-note { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+.map-popup .pop-tags { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; margin-bottom: 6px; }
+.map-popup .pop-x { border: 0; background: none; cursor: pointer; font-size: 20px; line-height: 1; }
+.map-popup .pop-actions { display: flex; gap: 6px; margin-top: 8px; }
+.map-popup .pop-actions button { flex: 1; border: 0; border-radius: 30px; background: var(--ink); color: #fff; padding: 8px 12px; cursor: pointer; font: 600 12px 'Figtree', system-ui, sans-serif; }
+.map-popup .pop-actions button.del { background: var(--paper2); color: var(--danger); }
+
 /* ── mobile ── */
 @media (max-width: 960px) {
+  .map-body { display: flex; flex-direction: column-reverse; height: auto; }
+  .map-stage-area #map { flex: none; height: 62svh; }
+  .map-panel .poi-list { flex: none; max-height: 340px; }
+  .map-panel-head { max-height: none; }
   .eq-tools { position: static; }
   .eq-meta { display: none; }
   .eq-sum { margin-left: 0; }

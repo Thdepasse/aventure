@@ -939,6 +939,10 @@
         </select>
       </div>
     </div>
+    <div class="form-row" id="f-position-row">
+      <label class="form-label" for="f-position">Place dans l'itin&#233;raire</label>
+      <select class="form-select" id="f-position"></select>
+    </div>
     <div class="form-row">
       <label class="form-label">Ville / Lieu</label>
       <input class="form-input" id="f-ville" placeholder="El Nido">
@@ -2450,24 +2454,6 @@ function initMap() {
   }
 }
 
-function mapControlsHtml() {
-  return `
-  <div class="map-here" id="map-here"></div>
-  <div class="map-mode">
-    <button class="map-mode-btn" data-mode="villes" onclick="setMapMode('villes')">Villes</button>
-    <button class="map-mode-btn on" data-mode="both" onclick="setMapMode('both')">Les deux</button>
-    <button class="map-mode-btn" data-mode="activites" onclick="setMapMode('activites')">Activités</button>
-  </div>
-  <div class="map-ctrl">
-    <button onclick="MAP.zoomBy(1)" title="Zoom +">+</button>
-    <button onclick="MAP.zoomBy(-1)" title="Zoom −">−</button>
-    <button onclick="fitAllPois()" title="Tout voir">⤢</button>
-  </div>
-  <div class="map-zoom" id="map-zoom-label"></div>
-  <div class="map-attrib">Fond : Natural Earth (domaine public) · rendu maison</div>
-  <div id="map-popup" class="map-popup"></div>`;
-}
-
 function updateZoomLabel() {
   const el = document.getElementById('map-zoom-label');
   if (el && MAP) el.textContent = 'z' + MAP.zoom.toFixed(1);
@@ -2579,47 +2565,6 @@ function cityCentroids() {
   return out;
 }
 
-// Trace la route entre les villes dans l'ordre du voyage.
-// Les villes identiques consécutives (ex. KL aller/retour) ne créent pas d'aller-retour laid.
-function drawRoute(ctx, map, cities) {
-  if (cities.length < 2) return;
-  ctx.save();
-  ctx.setLineDash([2, 7]);
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(26,20,16,.32)';
-  ctx.beginPath();
-  cities.forEach((c, i) => {
-    const [x, y] = map.latLngToPx(c.lat, c.lng);
-    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-  });
-  ctx.stroke();
-  ctx.restore();
-
-  // icône du mode de transport, au milieu de chaque segment
-  // (le mode d'une étape décrit comment on l'a REJOINTE : on le pose sur le segment qui y mène)
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let i = 1; i < cities.length; i++) {
-    const e = DATA.etapes.find(x => x.id === cities[i].id);
-    const t = e && e.transport && TRANSPORTS[e.transport];
-    if (!t) continue;
-    const [x1, y1] = map.latLngToPx(cities[i-1].lat, cities[i-1].lng);
-    const [x2, y2] = map.latLngToPx(cities[i].lat, cities[i].lng);
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-    // pastille blanche + emoji
-    ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
-    ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.font = '12px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-    ctx.fillText(t.emoji, mx, my + 0.5);
-  }
-  ctx.restore();
-}
-
 // Libellés de pays : capitales espacées, discrètes, qui apparaissent selon le zoom
 function drawCountryLabels(ctx, map) {
   const z = map.zoom;
@@ -2642,40 +2587,6 @@ function drawCountryLabels(ctx, map) {
   ctx.restore();
 }
 
-// Villes de l'itinéraire : pastille numérotée + nom
-function drawCities(ctx, map, cities) {
-  ctx.save();
-  ctx.textBaseline = 'middle';
-  cities.forEach((c, i) => {
-    const [x, y] = map.latLngToPx(c.lat, c.lng);
-    const active = openPopupId === 'city-' + c.id;
-    const r = active ? 9 : 7;
-    // halo
-    ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
-    // pastille
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = c.color; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
-    // numéro d'ordre
-    ctx.fillStyle = '#fff';
-    ctx.font = `600 ${r + 1}px system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(i + 1, x, y + 0.5);
-    // nom de la ville (étiquette à droite, avec liseré clair pour lisibilité)
-    if (map.zoom >= 4.2 || mapMode === 'villes') {
-      ctx.font = `500 12px 'Figtree', system-ui, sans-serif`;
-      ctx.textAlign = 'left';
-      const tx = x + r + 6;
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244,239,229,.9)';
-      ctx.strokeText(c.ville, tx, y);
-      ctx.fillStyle = '#3a2f22';
-      ctx.fillText(c.ville, tx, y);
-    }
-  });
-  ctx.restore();
-}
-
 // clic sur une ville
 let _cityHits = [];
 function hitTestCity(e) {
@@ -2683,7 +2594,7 @@ function hitTestCity(e) {
   const rect = MAP.cv.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
   for (const h of _cityHits) {
-    if (Math.hypot(h.x - mx, h.y - my) < 14) return h;
+    if (Math.hypot(h.x - mx, h.y - my) < 20) return h;
   }
   return null;
 }
@@ -2869,7 +2780,7 @@ function fitAllPois() {
 function flyToPoi(id) {
   const p = allPois().find(x => x.id === id);
   if (!p || !MAP) return;
-  MAP.flyTo(p.lat, p.lng, Math.max(MAP.zoom, 11));
+  MAP.flyTo(p.lat, p.lng, Math.max(MAP.zoom, 9.5));
   openPopupId = p.id;
   setTimeout(() => renderPopup(p), 620);
 }
@@ -3104,68 +3015,6 @@ function resetFilters() {
 function updateResultCount() {
   const el = document.getElementById('poi-count');
   if (el) el.textContent = filteredPois().length;
-}
-
-// ── Construction de la vue carte ──
-function buildCarte() {
-  const pois = allPois();
-  const themeChips = Object.entries(TAXONOMY).map(([k,t]) => {
-    const n = pois.filter(p=>p.theme===k).length;
-    if (!n && filterTheme!==k) return '';   // pas de thème vide dans la barre
-    const on = filterTheme===k;
-    return `<button class="chip ${on?'on':''}" style="--c:${t.color}"
-      onclick="setFilterTheme('${k}')">${t.emoji} ${esc(t.label)} <b>${n}</b></button>`;
-  }).join('');
-
-  let subChips = '';
-  if (filterTheme) {
-    subChips = Object.entries(TAXONOMY[filterTheme].sub).map(([k,sub]) => {
-      const n = pois.filter(p=>p.theme===filterTheme && p.sub===k).length;
-      if (!n) return '';
-      const on = filterSub===k;
-      return `<button class="chip sm ${on?'on':''}" style="--c:${TAXONOMY[filterTheme].color}"
-        onclick="setFilterSub('${k}')">${sub.emoji} ${esc(sub.label)} <b>${n}</b></button>`;
-    }).join('');
-  }
-
-  // tags visibles = ceux présents dans le sous-ensemble courant
-  const scope = pois.filter(p =>
-    (!filterTheme || p.theme===filterTheme) && (!filterSub || p.sub===filterSub));
-  const tagCounts = {};
-  scope.forEach(p => (p.tags||[]).forEach(t => tagCounts[t]=(tagCounts[t]||0)+1));
-  const tagChips = Object.entries(tagCounts).sort((a,b)=>b[1]-a[1]).map(([k,n]) => {
-    const t = TAGS[k]; if (!t) return '';
-    const on = filterTags.has(k);
-    return `<button class="chip tag ${on?'on':''}" onclick="toggleFilterTag('${k}')">${t.emoji} ${esc(t.label)} <b>${n}</b></button>`;
-  }).join('');
-
-  const etapeOpts = [...DATA.etapes].sort((a,b)=>a.ordre-b.ordre)
-    .map(e => `<option value="${esc(e.id)}" ${filterEtape===e.id?'selected':''}>${esc(e.ville)}</option>`).join('');
-
-  const active = filterTheme||filterSub||filterTags.size||filterEtape||filterText;
-
-  return `
-  <div class="carte-wrap">
-    <div class="carte-filters">
-      <div class="filter-row">${themeChips}</div>
-      ${subChips ? `<div class="filter-row indent">${subChips}</div>` : ''}
-      ${tagChips ? `<div class="filter-row tags">${tagChips}</div>` : ''}
-      <div class="filter-row bottom">
-        <input class="filter-search" id="poi-search" placeholder="Rechercher…"
-          value="${esc(filterText)}" oninput="setFilterText(this.value)">
-        <select class="filter-select" onchange="setFilterEtape(this.value)">
-          <option value="">Toutes les étapes</option>${etapeOpts}
-        </select>
-        <span class="filter-count"><b id="poi-count">${filteredPois().length}</b> lieux</span>
-        ${active?`<button class="chip reset" onclick="resetFilters()">✕ Réinitialiser</button>`:''}
-        <button class="chip add" onclick="openPoiModal()">+ Ajouter un lieu</button>
-        <button class="chip trace ${traceMode?'on':''}" onclick="toggleTraceMode()">✏️ Tracer une zone</button>
-      </div>
-      ${traceMode ? tracePanelHtml() : ''}
-    </div>
-    <div id="map"></div>
-    <div class="poi-list" id="poi-list"></div>
-  </div>`;
 }
 
 function renderPoiList(list) {
@@ -3551,6 +3400,7 @@ document.addEventListener('keydown', e => {
 </script>
 <script src="journey.js"></script>
 <script src="equip.js"></script>
+<script src="carte.js"></script>
 <script src="cloud.js"></script>
 <script>init();</script>
 </body>
