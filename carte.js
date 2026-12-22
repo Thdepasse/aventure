@@ -245,7 +245,7 @@ renderCityPopup = function (city) {
   if (!e || !popup) return;
   popup.insertAdjacentHTML('afterbegin', photoTag(e, 500, 'pop-photo'));
   const sub = popup.querySelector('.pop-sub');
-  if (sub) sub.textContent = `${e.pays}, ${e.duree} jour${e.duree > 1 ? 's' : ''}`;
+  if (sub) sub.textContent = `${e.pays}, ${durationLabel(e.duree)}`;
 };
 
 const flyToPlace = flyToPoi;

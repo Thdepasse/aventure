@@ -1,0 +1,169 @@
+// ══════════════════════════════════════════════════════════════
+//  BUDGET — ce qui est prévu, ce qui est payé, qui doit quoi
+//  Les prévisions sont par personne ; les totaux affichés sont à deux.
+//  Les dépenses sont les montants réellement payés.
+// ══════════════════════════════════════════════════════════════
+
+const VOYAGEURS = { theo: 'Théo', valentine: 'Valentine' };
+const POSTES = [
+  ['vol_ar', 'Vol Bruxelles ⇄ Kuala Lumpur', 'Aller-retour'],
+  ['vols_internes', 'Vols internes', 'Entre les îles et les pays'],
+  ['activites_phares', 'Activités phares', 'Mantas, requins-baleines, excursions'],
+  ['assurance', 'Assurance voyage', 'Rapatriement inclus'],
+  ['vaccins', 'Vaccins', 'Hépatite A, typhoïde, rage'],
+  ['visas', 'Visas', ''],
+  ['imprevu', 'Imprévus', 'Marge de sécurité']
+];
+let budgetStagesOpen = false;
+
+const fmtEur = n => Math.round(n).toLocaleString('fr-BE') + ' €';
+const expenses = () => Array.isArray(DATA.depenses) ? DATA.depenses : (DATA.depenses = []);
+const amountOf = d => Number(d.montant) || 0;
+const sum = list => list.reduce((s, d) => s + amountOf(d), 0);
+
+function departureDate() {
+  return /^\d{4}-\d{2}-\d{2}$/.test(DATA.meta.depart || '') ? DATA.meta.depart : '2027-07-01';
+}
+
+function budgetRow(id, label, sub, value, unit, planned, paid, handler) {
+  const share = planned ? Math.min(100, paid / planned * 100) : (paid ? 100 : 0);
+  return `
+  <li class="bud-row ${paid > planned ? 'over' : ''}">
+    <div class="bud-name">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+    <label class="bud-input"><input id="bud-${id}" type="number" min="0" inputmode="numeric" value="${value}" onchange="${handler}(this.dataset.key, this.value)" data-key="${id}"><span>${unit}</span></label>
+    <div class="bud-figures"><b>${fmtEur(planned)}</b><small>${paid ? fmtEur(paid) + ' payés' : 'rien de payé'}</small></div>
+    <div class="bud-bar"><span style="width:${share}%"></span></div>
+  </li>`;
+}
+
+function buildBudget() {
+  const stages = stageList().filter(x => x.e.duree || x.e.cout_fixe);
+  const list = expenses();
+  const perStage = stages.reduce((s, x) => s + stageCost(x.e), 0);
+  const perPerson = perStage + POSTES.reduce((s, [k]) => s + (DATA.budget[k] || 0), 0);
+  const planned = perPerson * 2;
+  const budget = (DATA.meta.budget_total || 0) * 2;
+  const paid = sum(list);
+  const left = Math.max(0, planned - paid);
+  const margin = budget - Math.max(planned, paid);
+  const saved = Number(DATA.meta.epargne) || 0;
+  const months = Math.max(1, Math.ceil((new Date(departureDate()) - new Date()) / (30.44 * 864e5)));
+  const monthly = Math.max(0, left - saved) / months;
+
+  const theo = sum(list.filter(d => d.qui === 'theo'));
+  const vale = sum(list.filter(d => d.qui === 'valentine'));
+  const owed = list.reduce((s, d) => s + (d.pour === 'seul' ? 0 : (d.qui === 'theo' ? 1 : -1) * amountOf(d) / 2), 0);
+  const balance = Math.abs(owed) < .5 ? 'Vous êtes quittes'
+    : owed > 0 ? `Valentine doit ${fmtEur(owed)} à Théo` : `Théo doit ${fmtEur(-owed)} à Valentine`;
+
+  const known = new Map([...POSTES.map(([k, l]) => [k, l]), ...stages.map(x => [x.e.id, x.e.ville])]);
+  const paidFor = key => sum(list.filter(d => d.cat === key));
+  const options = `<optgroup label="Postes">${POSTES.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</optgroup>
+    <optgroup label="Sur place">${stages.map(x => `<option value="${x.e.id}">${esc(x.e.ville)}</option>`).join('')}</optgroup>`;
+
+  return `
+  <div class="bud">
+    <section class="bud-summary">
+      <div class="bud-total">
+        <span>Voyage prévu, à deux</span>
+        <strong>${fmtEur(planned)}</strong>
+        <span>${fmtEur(perPerson)} par personne</span>
+      </div>
+      <div class="bud-progress">
+        <div class="bud-bar"><span style="width:${planned ? Math.min(100, paid / planned * 100) : 0}%"></span></div>
+        <p><b>${fmtEur(paid)}</b> déjà payés, <b>${fmtEur(left)}</b> restent à payer</p>
+        <p class="${margin < 0 ? 'bad' : 'good'}">${margin < 0 ? `Dépasse le budget de ${fmtEur(-margin)}` : `${fmtEur(margin)} de marge sur le budget`}</p>
+      </div>
+      <div class="bud-settings">
+        <label>Budget max par personne<input id="bud-max" type="number" min="0" inputmode="numeric" value="${DATA.meta.budget_total || 0}" onchange="setBudgetMeta('budget_total', this.value)"></label>
+        <label>Déjà mis de côté, à deux<input id="bud-saved" type="number" min="0" inputmode="numeric" value="${saved}" onchange="setBudgetMeta('epargne', this.value)"></label>
+        <label>Date de départ<input id="bud-date" type="date" value="${departureDate()}" onchange="setBudgetMeta('depart', this.value)"></label>
+        <p>${monthly ? `Mettez de côté <b>${fmtEur(monthly)} par mois</b> (${months} mois avant le départ)` : '<b>Le reste à payer est couvert.</b>'}</p>
+      </div>
+    </section>
+
+    <div class="bud-cols">
+      <section class="bud-card">
+        <h2>Nouvelle dépense</h2>
+        <form class="bud-form" onsubmit="addExpense(event)">
+          <input id="exp-label" placeholder="Ex. billets d'avion" aria-label="Dépense" required maxlength="80">
+          <input id="exp-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Montant €" aria-label="Montant en euros" required>
+          <select id="exp-cat" aria-label="Poste">${options}</select>
+          <select id="exp-who" aria-label="Payé par">${Object.entries(VOYAGEURS).map(([k, n]) => `<option value="${k}">Payé par ${n}</option>`).join('')}</select>
+          <select id="exp-for" aria-label="Pour qui"><option value="deux">Pour nous deux</option><option value="seul">Pour soi seulement</option></select>
+          <button type="submit">Ajouter</button>
+        </form>
+
+        <div class="bud-balance"><strong>${balance}</strong><span>Théo a payé ${fmtEur(theo)}, Valentine ${fmtEur(vale)}</span></div>
+
+        <ul class="bud-expenses">
+          ${[...list].reverse().map(d => `
+            <li>
+              <div>${esc(d.label || 'Dépense')}<small>${esc(known.get(d.cat) || 'Autre')}, ${VOYAGEURS[d.qui] || '?'}${d.pour === 'seul' ? ' pour soi' : ''}, ${esc(String(d.date || '').split('-').reverse().join('/'))}</small></div>
+              <b>${fmtEur(amountOf(d))}</b>
+              <button onclick="removeExpense('${d.id}')" aria-label="Supprimer ${esc(d.label || 'la dépense')}">×</button>
+            </li>`).join('') || '<li class="empty">Aucune dépense pour l\'instant. Ajoutez la première dès que vous réservez quelque chose.</li>'}
+        </ul>
+      </section>
+
+      <section class="bud-card">
+        <h2>Prévisions par poste</h2>
+        <p class="bud-hint">Le champ est le montant par personne ; le total à droite est pour vous deux.</p>
+        <ul class="bud-rows">
+          ${POSTES.map(([k, l, s]) => budgetRow(k, l, s, DATA.budget[k] || 0, '€', (DATA.budget[k] || 0) * 2, paidFor(k), 'setBudgetPost')).join('')}
+        </ul>
+        <details ${budgetStagesOpen ? 'open' : ''} ontoggle="budgetStagesOpen = this.open">
+          <summary><span>Sur place, étape par étape</span><b>${fmtEur(perStage * 2)}</b></summary>
+          <ul class="bud-rows">
+            ${stages.map(x => budgetRow(x.e.id, x.e.ville, `${x.e.duree} jour${x.e.duree > 1 ? 's' : ''}`,
+              x.e.cout_fixe ? x.e.cout_fixe : x.e.budget_jour || 0, x.e.cout_fixe ? '€ forfait' : '€/jour',
+              stageCost(x.e) * 2, paidFor(x.e.id), 'setStageBudget')).join('')}
+          </ul>
+        </details>
+      </section>
+    </div>
+  </div>`;
+}
+
+// enregistre puis redessine sans perdre la position ni le champ en cours
+function budgetChanged() {
+  saveLocal();
+  setTimeout(() => {
+    const id = document.activeElement?.id, y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+    if (id) document.getElementById(id)?.focus({ preventScroll: true });
+  });
+}
+
+const positive = v => Math.max(0, Number(v) || 0);
+function setBudgetPost(key, v) { DATA.budget[key] = positive(v); budgetChanged(); }
+function setBudgetMeta(key, v) { DATA.meta[key] = key === 'depart' ? v : positive(v); budgetChanged(); }
+function setStageBudget(id, v) {
+  const e = DATA.etapes.find(x => x.id === id);
+  if (!e) return;
+  e[e.cout_fixe ? 'cout_fixe' : 'budget_jour'] = positive(v);
+  budgetChanged();
+}
+
+function addExpense(ev) {
+  ev.preventDefault();
+  const val = id => document.getElementById(id).value;
+  const montant = Math.round(positive(val('exp-amount')) * 100) / 100;
+  if (!montant || !val('exp-label').trim()) return;
+  const now = new Date();
+  expenses().push({
+    id: 'd' + now.getTime().toString(36),
+    label: val('exp-label').trim(), montant, cat: val('exp-cat'), qui: val('exp-who'), pour: val('exp-for'),
+    date: [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+  });
+  document.activeElement?.blur();
+  budgetChanged();
+}
+
+function removeExpense(id) {
+  const d = expenses().find(x => x.id === id);
+  if (!d || !confirm(`Supprimer « ${d.label} » (${fmtEur(amountOf(d))}) ?`)) return;
+  DATA.depenses = expenses().filter(x => x.id !== id);
+  budgetChanged();
+}

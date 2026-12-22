@@ -253,38 +253,6 @@
   }
   .card-action-btn.primary:hover { background: #333; }
 
-  /* &#9472;&#9472; BUDGET VIEW &#9472;&#9472; */
-  .budget-view { max-width: 800px; }
-  .budget-section-title {
-    font-family: 'Bricolage Grotesque', Georgia, 'Times New Roman', serif; font-size: 20px;
-    margin-bottom: 16px; padding-bottom: 8px;
-    border-bottom: 2px solid var(--paper3);
-  }
-  .budget-line {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 16px; background: #fff;
-    border-radius: 10px; margin-bottom: 8px;
-    border: 1px solid var(--paper3); box-shadow: var(--shadow);
-  }
-  .budget-line-emoji { font-size: 20px; flex-shrink: 0; }
-  .budget-line-label { flex: 1; font-size: 13px; }
-  .budget-line-sub { font-size: 11px; color: #999; }
-  .budget-line-amount { font-family: 'Bricolage Grotesque', Georgia, 'Times New Roman', serif; font-size: 20px; }
-  .budget-line-edit {
-    font-size: 12px; padding: 4px 8px; border-radius: 6px;
-    border: 1px solid var(--paper3); background: var(--paper);
-    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; width: 80px; text-align: right;
-    color: var(--ink); outline: none;
-  }
-  .budget-line-edit:focus { border-color: var(--gold); }
-  .budget-total-card {
-    background: var(--ink); color: #fff; border-radius: var(--radius);
-    padding: 24px 28px; margin-top: 20px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .budget-total-label { font-size: 14px; color: rgba(255,255,255,.6); }
-  .budget-total-value { font-family: 'Bricolage Grotesque', Georgia, 'Times New Roman', serif; font-size: 36px; color: var(--gold-light); }
-  .budget-remaining { font-size: 13px; color: rgba(255,255,255,.5); margin-top: 4px; }
 
   /* &#9472;&#9472; MODALS &#9472;&#9472; */
   .modal-overlay {
@@ -821,9 +789,6 @@
     .add-etape-timeline > div:first-child { width: 44px !important; }
     .card-actions { flex-wrap: wrap; }
     .card-action-btn { flex: 1 1 auto; justify-content: center; }
-    .budget-line { flex-wrap: wrap; }
-    .budget-total-card { flex-direction: column; align-items: flex-start; gap: 16px; }
-    .budget-total-card > div:last-child { text-align: left !important; }
     .modal { padding: 20px; border-radius: 12px; }
     #map { height: 380px; }
     .equip-focus { flex-direction: column; gap: 16px; }
@@ -937,7 +902,7 @@
     <div class="form-row-2">
       <div class="form-row">
         <label class="form-label">Dur&#233;e (jours)</label>
-        <input class="form-input" id="f-duree" type="number" min="1" value="3">
+        <input class="form-input" id="f-duree" type="number" min="0" value="3">
       </div>
       <div class="form-row">
         <label class="form-label">Budget/jour (&#8364;)</label>
@@ -1592,81 +1557,6 @@ function seasonBadgeClass(conseil) {
 }
 
 // \u2500\u2500 TIMELINE \u2500\u2500
-function buildBudget() {
-  const sorted = [...DATA.etapes].sort((a,b) => a.ordre - b.ordre);
-  const b = DATA.budget;
-
-  // Fixed costs
-  const fixed = [
-    { emoji:'\u2708\ufe0f', label:'Vol Bruxelles \u2192 KL (A/R)', sub:'Point d\'entr\u00e9e', key:'vol_ar', val:b.vol_ar||550 },
-    { emoji:'🛫', label:'Vols internes', sub:'Entre les \u00eeles et pays', key:'vols_internes', val:b.vols_internes||340 },
-    { emoji:'\u2b50', label:'Activit\u00e9s phares', sub:'Croisi\u00e8re, mantas, requins baleines...', key:'activites_phares', val:b.activites_phares||415 },
-    { emoji:'🏥', label:'Assurance voyage', sub:'Rapatriement m\u00e9dical inclus', key:'assurance', val:b.assurance||100 },
-    { emoji:'💉', label:'Vaccins', sub:'H\u00e9patite A, typho\u00efde, rage...', key:'vaccins', val:b.vaccins||200 },
-    { emoji:'📋', label:'Visas', sub:'Vietnam + Cambodge si applicable', key:'visas', val:b.visas||60 },
-    { emoji:'🎲', label:'Impr\u00e9vus', sub:'Marge de s\u00e9curit\u00e9', key:'imprevu', val:b.imprevu||300 },
-  ];
-
-  let lifeTotal = 0;
-  const lifeLines = sorted.map(e => {
-    const cout = e.cout_fixe || (e.budget_jour * e.duree);
-    lifeTotal += cout;
-    return { e, cout };
-  });
-
-  const { grand, reste } = computeTotals();
-
-  let html = '<div class="budget-view">';
-
-  html += '<div class="budget-section-title">Co\u00fbts fixes</div>';
-  fixed.forEach((f, fi) => {
-    html += `<div class="budget-line">
-      <span class="budget-line-emoji" data-set-emoji2="fixed-${fi}"></span>
-      <div style="flex:1">
-        <div class="budget-line-label" style="font-weight:500">${f.label}</div>
-        <div class="budget-line-sub">${f.sub}</div>
-      </div>
-      <input class="budget-line-edit" type="number" value="${f.val}"
-        onchange="updateBudgetKey('${f.key}', this.value)" onclick="event.stopPropagation()">
-      <span class="budget-line-amount" style="margin-left:8px;min-width:60px;text-align:right">${f.val.toLocaleString()} \u20ac</span>
-    </div>`;
-  });
-
-  html += '<div class="budget-section-title" style="margin-top:28px">Vie courante par \u00e9tape</div>';
-  lifeLines.forEach(({e,cout}) => {
-    const code = e.pays_code || COUNTRY_CODES[e.pays] || '??';
-    const color = e.couleur || COUNTRY_COLORS[code] || '#888';
-    html += `<div class="budget-line">
-      <span class="budget-line-emoji" data-set-emoji="${e.id}-dot"></span>
-      <div style="flex:1">
-        <div class="budget-line-label" style="font-weight:500">${esc(e.ville)}</div>
-        <div class="budget-line-sub">${e.cout_fixe?'Forfait inclus':e.budget_jour+'\u20ac/jour \u00d7 '+e.duree+' jours'}</div>
-      </div>
-      ${!e.cout_fixe?`<input class="budget-line-edit" type="number" value="${e.budget_jour}"
-        onchange="updateEtapeBudget('${e.id}', this.value)" onclick="event.stopPropagation()">`:
-        '<span style="width:80px;text-align:right;font-size:12px;color:#bbb">forfait</span>'}
-      <span class="budget-line-amount" style="margin-left:8px;min-width:60px;text-align:right;color:${color}">${cout.toLocaleString()} \u20ac</span>
-    </div>`;
-  });
-
-  html += `
-  <div class="budget-total-card">
-    <div>
-      <div class="budget-total-label">Total estim\u00e9</div>
-      <div class="budget-total-value">${grand.toLocaleString()} \u20ac</div>
-      <div class="budget-remaining">sur ${DATA.meta.budget_total.toLocaleString()} \u20ac \u00b7 marge : <strong style="color:${reste>0?'#6ee7b7':'#fca5a5'}">${reste.toLocaleString()} \u20ac</strong></div>
-    </div>
-    <div style="text-align:right">
-      <div class="budget-total-label">Budget/jour moyen</div>
-      <div style="font-family:'Bricolage Grotesque',serif;font-size:28px;color:var(--gold-light)">${totalDays() ? Math.round(grand/totalDays()) : 0} \u20ac</div>
-    </div>
-  </div>`;
-
-  html += '</div>';
-  return html;
-}
-
-
 // Garantit la présence des POI et fusionne les nouveaux spots seedés
 // sans écraser les modifs de l'utilisateur.
 function ensurePatches() {
@@ -3219,7 +3109,7 @@ function editEtape(id, event) {
   document.getElementById('f-emoji').value = e.emoji || '🌍';
   document.getElementById('f-pays').value = e.pays || 'Philippines';
   document.getElementById('f-ville').value = e.ville || '';
-  document.getElementById('f-duree').value = e.duree || 3;
+  document.getElementById('f-duree').value = e.duree ?? 3;
   document.getElementById('f-budget').value = e.budget_jour || 35;
   document.getElementById('f-description').value = e.description || '';
   document.getElementById('f-activites').value = (e.activites||[]).join(', ');
@@ -3241,7 +3131,7 @@ function saveEtape() {
       e.couleur = COUNTRY_COLORS[code] || '#888';
       e.bg = COUNTRY_BG[code] || '#f5f5f5';
       e.ville = document.getElementById('f-ville').value;
-      e.duree = parseInt(document.getElementById('f-duree').value) || 1;
+      e.duree = Math.max(0, parseInt(document.getElementById('f-duree').value) || 0);
       e.budget_jour = parseInt(document.getElementById('f-budget').value) || 0;
       e.description = document.getElementById('f-description').value;
       e.activites = document.getElementById('f-activites').value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -3302,17 +3192,6 @@ function closeModal() { document.getElementById('modal-overlay').classList.remov
 function closeModalOutside(e) { if (e.target === e.currentTarget) closeModal(); }
 
 // \u2500\u2500 BUDGET EDIT \u2500\u2500
-function updateBudgetKey(key, val) {
-  DATA.budget[key] = parseInt(val)||0;
-  saveLocal();
-  renderStats();
-}
-function updateEtapeBudget(id, val) {
-  const e = DATA.etapes.find(x=>x.id===id);
-  if (e) e.budget_jour = parseInt(val)||0;
-  saveLocal();
-  renderStats();
-}
 
 // \u2500\u2500 SAVE / SYNC \u2500\u2500
 function showSyncStatus(msg, saving) {
@@ -3369,6 +3248,7 @@ document.addEventListener('keydown', e => {
 <script src="journey.js"></script>
 <script src="equip.js"></script>
 <script src="carte.js"></script>
+<script src="budget.js"></script>
 <script src="cloud.js"></script>
 <script>init();</script>
 </body>

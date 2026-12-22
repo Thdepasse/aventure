@@ -24,10 +24,13 @@ const STAGE_PHOTOS = {
 
 let selectedStage = null;
 
+STAGE_PHOTOS['vol-aller'] = STAGE_PHOTOS['kl-arrivee'];
+
 function stageList() {
   let day = 1;
   return [...DATA.etapes].sort((a, b) => a.ordre - b.ordre).map(e => {
-    const from = day;
+    // une étape de 0 jour (le vol aller) ne décale pas les suivantes
+    const from = e.duree ? day : day - 1;
     day += e.duree || 0;
     const code = e.pays_code || COUNTRY_CODES[e.pays] || '??';
     return { e, from, to: Math.max(from, day - 1), code };
@@ -35,6 +38,7 @@ function stageList() {
 }
 
 const dayLabel = s => s.from === s.to ? `Jour ${s.from}` : `Jours ${s.from} à ${s.to}`;
+const durationLabel = n => n ? `${n} jour${n > 1 ? 's' : ''}` : 'jour du vol';
 const stageCost = e => e.cout_fixe || (e.budget_jour || 0) * (e.duree || 0);
 
 function stagePhoto(e, size) {
@@ -100,7 +104,7 @@ function stageDetail(s, list) {
   </div>
   <aside class="detail-side">
     <dl>
-      <dt>Quand</dt><dd>${dayLabel(s)} <small>${e.duree} jour${e.duree > 1 ? 's' : ''}</small></dd>
+      <dt>Quand</dt><dd>${dayLabel(s)} <small>${durationLabel(e.duree)}</small></dd>
       ${arrive ? `<dt>Y aller</dt><dd>${arrive}</dd>` : ''}
       <dt>Dormir</dt><dd>${esc(e.logement || 'À définir')}</dd>
       <dt>Coût</dt><dd>${cost}</dd>
@@ -181,7 +185,7 @@ function buildTimeline() {
       ${list.map(x => `
         <button class="tile" onclick="selectStage('${x.e.id}', true)">
           ${photoTag(x.e, 960, 'tile-img')}
-          <span class="tile-info">${esc(x.e.ville)}<small>${esc(x.e.pays)}, ${x.e.duree} jour${x.e.duree > 1 ? 's' : ''}</small></span>
+          <span class="tile-info">${esc(x.e.ville)}<small>${esc(x.e.pays)}, ${durationLabel(x.e.duree)}</small></span>
         </button>`).join('')}
     </div>
   </section>`;
