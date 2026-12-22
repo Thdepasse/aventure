@@ -859,23 +859,10 @@
 
     <!-- Période de voyage (déplacé depuis l'ancienne barre latérale) -->
     <div id="season-picker">
-      <button class="season-pill" id="season-pill-btn" onclick="toggleSeasonMenu(event)">
+      <span class="season-pill" id="season-pill-btn">
         <span class="season-dot" id="season-pill-dot"></span>
         <span id="season-pill-label">&#8230;</span>
-        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      <div id="season-menu">
-        <div class="season-menu-label">P&#233;riode de voyage</div>
-        <button class="season-menu-item" data-season="nov-avril" style="--active-color:#22c55e" onclick="setSeason('nov-avril'); closeSeasonMenu()">
-          <span class="season-dot" style="background:#22c55e"></span>Nov &#8594; Avril &#10003;
-        </button>
-        <button class="season-menu-item" data-season="juil-aout" style="--active-color:#f59e0b" onclick="setSeason('juil-aout'); closeSeasonMenu()">
-          <span class="season-dot" style="background:#f59e0b"></span>Juil &#8594; Ao&#251;t &#9888;
-        </button>
-        <button class="season-menu-item" data-season="sept-oct" style="--active-color:#f97316" onclick="setSeason('sept-oct'); closeSeasonMenu()">
-          <span class="season-dot" style="background:#f97316"></span>Sept &#8594; Oct &#9888;
-        </button>
-      </div>
+      </span>
     </div>
 
     <div id="topbar-views">
@@ -976,20 +963,11 @@
       <label class="form-label">Activit&#233;s (s&#233;par&#233;es par des virgules)</label>
       <input class="form-input" id="f-activites" placeholder="Snorkeling, Temple, Randonn&#233;e">
     </div>
-    <div class="form-row-2">
-      <div class="form-row">
-        <label class="form-label">M&#233;t&#233;o Nov&#8211;Avril</label>
-        <input class="form-input" id="f-s1" placeholder="&#9728;&#65039; Sec 29&#176;C">
-      </div>
-      <div class="form-row">
-        <label class="form-label">M&#233;t&#233;o Juil&#8211;Ao&#251;t</label>
-        <input class="form-input" id="f-s2" placeholder="&#127783;&#65039; Pluies">
-      </div>
-    </div>
     <div class="form-row">
-      <label class="form-label">M&#233;t&#233;o Sept&#8211;Oct</label>
-      <input class="form-input" id="f-s3" placeholder="&#9925; Variable">
+      <label class="form-label" for="f-s2">M&#233;t&#233;o juillet&#8211;ao&#251;t</label>
+      <input class="form-input" id="f-s2" placeholder="&#127783;&#65039; Pluies">
     </div>
+    
     <div class="modal-footer">
       <button class="btn-cancel" onclick="closeModal()">Annuler</button>
       <button class="btn-save" onclick="saveEtape()">Enregistrer</button>
@@ -1371,7 +1349,7 @@ const _SEED = [
 
 // \u2500\u2500 STATE \u2500\u2500
 let DATA = null;
-let currentSeason = 'nov-avril';
+let currentSeason = 'juil-aout';
 let currentView = 'timeline';
 let editingId = null;
 let expandedCards = new Set();
@@ -1401,7 +1379,7 @@ async function init() {
   ensurePois();
   ensurePatches();
   ensureEquip();
-  currentSeason = DATA.meta.saison_active || 'nov-avril';
+  currentSeason = 'juil-aout';
   render();
 }
 
@@ -3228,9 +3206,7 @@ function openAddModal() {
   document.getElementById('f-description').value = '';
   document.getElementById('f-activites').value = '';
   document.getElementById('f-transport').value = '';
-  document.getElementById('f-s1').value = '';
   document.getElementById('f-s2').value = '';
-  document.getElementById('f-s3').value = '';
   document.getElementById('modal-overlay').classList.add('open');
 }
 
@@ -3248,18 +3224,14 @@ function editEtape(id, event) {
   document.getElementById('f-description').value = e.description || '';
   document.getElementById('f-activites').value = (e.activites||[]).join(', ');
   document.getElementById('f-transport').value = e.transport || '';
-  document.getElementById('f-s1').value = e.saisons?.['nov-avril']?.meteo || '';
   document.getElementById('f-s2').value = e.saisons?.['juil-aout']?.meteo || '';
-  document.getElementById('f-s3').value = e.saisons?.['sept-oct']?.meteo || '';
   document.getElementById('modal-overlay').classList.add('open');
 }
 
 function saveEtape() {
   const pays = document.getElementById('f-pays').value;
   const code = COUNTRY_CODES[pays] || '??';
-  const s1 = document.getElementById('f-s1').value;
   const s2 = document.getElementById('f-s2').value;
-  const s3 = document.getElementById('f-s3').value;
 
   if (editingId) {
     const e = DATA.etapes.find(x => x.id === editingId);
@@ -3275,9 +3247,7 @@ function saveEtape() {
       e.activites = document.getElementById('f-activites').value.split(',').map(s=>s.trim()).filter(Boolean);
       e.transport = document.getElementById('f-transport').value || '';
       if (!e.saisons) e.saisons = {};
-      e.saisons['nov-avril'] = { meteo: s1, conseil: e.saisons['nov-avril']?.conseil || '' };
       e.saisons['juil-aout'] = { meteo: s2, conseil: e.saisons['juil-aout']?.conseil || '' };
-      e.saisons['sept-oct'] = { meteo: s3, conseil: e.saisons['sept-oct']?.conseil || '' };
     }
   } else {
     const newId = 'etape-' + Date.now();
@@ -3295,9 +3265,7 @@ function saveEtape() {
       activites: document.getElementById('f-activites').value.split(',').map(s=>s.trim()).filter(Boolean),
       transport: document.getElementById('f-transport').value || '',
       saisons: {
-        'nov-avril': { meteo: s1, conseil: '' },
-        'juil-aout': { meteo: s2, conseil: '' },
-        'sept-oct': { meteo: s3, conseil: '' }
+        'juil-aout': { meteo: s2, conseil: '' }
       },
       images: [], notes: ''
     });

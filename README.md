@@ -11,7 +11,7 @@ Ouvrir `index.html` directement dans un navigateur. Aucun serveur requis.
 - **Timeline interactive** — toutes les étapes dans l'ordre avec détails au clic
 - **Vue grille** — aperçu visuel de toutes les destinations
 - **Budget détaillé** — tous les postes de dépense, modifiables en direct
-- **Toggle saison** — affiche les conditions météo et conseils pour 3 périodes de voyage
+- **Juillet–août** — météo et conseils pour la période du voyage
 - **Ajout d'étapes** — formulaire pour créer ou modifier n'importe quelle étape
 - **Photos** — ajouter des images à chaque étape (stockées en base64)
 - **Notes** — zone de notes libre par étape

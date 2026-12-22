@@ -49,7 +49,7 @@ function cleanData(d) {
   const out = clean(d, '');
   out.meta = out.meta || {};
   out.meta.budget_total = Number(out.meta.budget_total) || 0;
-  if (!SEASON_META[out.meta.saison_active]) out.meta.saison_active = 'nov-avril';
+  out.meta.saison_active = 'juil-aout';   // seule période retenue
   out.budget = out.budget || {};
   return out;
 }
