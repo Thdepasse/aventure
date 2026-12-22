@@ -895,14 +895,6 @@
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           Ajouter une &#233;tape
         </button>
-        <button class="actions-menu-item" onclick="syncGithub(); closeActionsMenu()">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-          Sync GitHub
-        </button>
-        <button class="actions-menu-item" onclick="resetToken(); closeActionsMenu()">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-          Changer token GitHub
-        </button>
         <button class="actions-menu-item" onclick="exportData(); closeActionsMenu()">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Exporter JSON
@@ -1374,23 +1366,6 @@ let currentSeason = 'nov-avril';
 let currentView = 'timeline';
 let editingId = null;
 let expandedCards = new Set();
-function getToken() { return localStorage.getItem("gh_token") || ""; }
-const REPO = 'Thdepasse/aventure';
-
-function setupToken() {
-  const existing = localStorage.getItem('gh_token');
-  if (!existing) {
-    const t = prompt('Entre ton GitHub Personal Access Token (repo scope) :');
-    if (t) localStorage.setItem('gh_token', t.trim());
-    return t;
-  }
-  return existing;
-}
-
-function resetToken() {
-  localStorage.removeItem('gh_token');
-  location.reload();
-}
 
 const COUNTRY_CODES = { Philippines:'PH', Malaisie:'MY', Bali:'ID', Singapour:'SG', Autre:'??' };
 const COUNTRY_COLORS = { PH:'#185FA5', MY:'#854F0B', ID:'#2d6a3f', SG:'#555', '??':'#888' };
@@ -1419,31 +1394,6 @@ async function init() {
   ensureEquip();
   currentSeason = DATA.meta.saison_active || 'nov-avril';
   render();
-}
-
-async function loadData() {
-  // 1. Try GitHub (works without token if repo is public)
-  try {
-    const headers = { Accept: 'application/vnd.github.v3+json' };
-    const tok = getToken();
-    if (tok) headers.Authorization = `token ${tok}`;
-    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/data/voyage.json`, { headers });
-    if (r.ok) {
-      const j = await r.json();
-      const remote = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g,'')))));
-      if (remote && remote.etapes) return remote;
-    }
-  } catch(e) {}
-  // 2. Fallback: local draft
-  try {
-    const local = localStorage.getItem('voyage-asie-data');
-    if (local) {
-      const parsed = JSON.parse(local);
-      if (parsed && parsed.etapes) return parsed;
-    }
-  } catch(e) {}
-  // 3. Fallback: embedded defaults
-  return getDefaultData();
 }
 
 function getDefaultData() {
@@ -3532,14 +3482,6 @@ function bindNotesSave() {
   });
 }
 
-function readFileAsDataUrl(file) {
-  return new Promise(res => {
-    const r = new FileReader();
-    r.onload = e => res(e.target.result);
-    r.readAsDataURL(file);
-  });
-}
-
 function openLightbox(src, event) {
   event && event.stopPropagation();
   document.getElementById('lightbox-img').src = src;
@@ -3678,39 +3620,6 @@ function updateEtapeBudget(id, val) {
 }
 
 // \u2500\u2500 SAVE / SYNC \u2500\u2500
-function saveLocal() {
-  try { localStorage.setItem('voyage-asie-data', JSON.stringify(DATA)); } catch(e){}
-  showSyncStatus('Sauvegard\u00e9 localement', false);
-}
-
-async function syncGithub() {
-  if (!getToken()) {
-    setupToken();
-    if (!getToken()) { showSyncStatus('\u26a0 Token requis pour synchroniser', false); return; }
-  }
-  showSyncStatus('Synchronisation...', true);
-  try {
-    const content = btoa(unescape(encodeURIComponent(JSON.stringify(DATA, null, 2))));
-    // Get current SHA
-    const getRes = await fetch(`https://api.github.com/repos/${REPO}/contents/data/voyage.json`, {
-      headers: { Authorization: `token ${getToken()}`, Accept:'application/vnd.github.v3+json' }
-    });
-    let sha = null;
-    if (getRes.ok) { const j = await getRes.json(); sha = j.sha; }
-
-    const body = { message: `Update voyage data ${new Date().toLocaleString('fr')}`, content };
-    if (sha) body.sha = sha;
-
-    const putRes = await fetch(`https://api.github.com/repos/${REPO}/contents/data/voyage.json`, {
-      method:'PUT',
-      headers:{ Authorization:`token ${getToken()}`, 'Content-Type':'application/json', Accept:'application/vnd.github.v3+json' },
-      body: JSON.stringify(body)
-    });
-    if (putRes.ok) showSyncStatus('\u2713 Synchronis\u00e9 sur GitHub', false);
-    else showSyncStatus('\u26a0 Erreur GitHub', false);
-  } catch(e) { showSyncStatus('\u26a0 Erreur r\u00e9seau', false); }
-}
-
 function showSyncStatus(msg, saving) {
   const el = document.getElementById('sync-status');
   const dot = document.getElementById('sync-dot');
@@ -3763,6 +3672,7 @@ document.addEventListener('keydown', e => {
 // init() est lancé après le chargement de journey.js
 </script>
 <script src="journey.js"></script>
+<script src="cloud.js"></script>
 <script>init();</script>
 </body>
 </html>

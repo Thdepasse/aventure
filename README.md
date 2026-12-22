@@ -15,7 +15,7 @@ Ouvrir `index.html` directement dans un navigateur. Aucun serveur requis.
 - **Ajout d'étapes** — formulaire pour créer ou modifier n'importe quelle étape
 - **Photos** — ajouter des images à chaque étape (stockées en base64)
 - **Notes** — zone de notes libre par étape
-- **Sync GitHub** — sauvegarde automatique des données sur ce repo
+- **Sauvegarde en ligne** — chaque modification est enregistrée dans Supabase (`supabase/schema.sql`), visible et modifiable par tout visiteur
 - **Export JSON** — téléchargement des données
 
 ## Itinéraire
