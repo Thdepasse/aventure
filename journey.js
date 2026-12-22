@@ -24,7 +24,11 @@ const STAGE_PHOTOS = {
 
 let selectedStage = null;
 
-STAGE_PHOTOS['vol-aller'] = STAGE_PHOTOS['kl-arrivee'];
+STAGE_PHOTOS['vol-aller'] = {
+  url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Leaving_O%CA%BBahu_%28a0004449%29_-_panoramio.jpg/1920px-Leaving_O%CA%BBahu_%28a0004449%29_-_panoramio.jpg',
+  page: 'https://commons.wikimedia.org/wiki/File:Leaving_O%CA%BBahu_(a0004449)_-_panoramio.jpg',
+  by: 'Thomas Tunsch', lic: 'CC BY-SA 4.0'
+};
 
 function stageList() {
   let day = 1;
