@@ -69,6 +69,8 @@ function heroText(s) {
     <p class="hero-desc">${esc(e.description)}</p>
     <div class="hero-row">
       <button class="hero-cta" onclick="document.getElementById('stage-detail').scrollIntoView({behavior:'smooth'})">Voir l'étape</button>
+      <label class="hero-photo">${e.images?.length ? 'Changer la photo' : 'Ajouter une photo'}
+        <input type="file" accept="image/*" class="image-upload-input" data-etape="${e.id}"></label>
       ${meteo ? `<span class="hero-meteo">${esc(meteo)}</span>` : ''}
     </div>`;
 }
@@ -98,7 +100,12 @@ function stageDetail(s, list) {
     ${e.highlight ? `<p class="detail-highlight"><strong>${esc(e.highlight)}</strong> ${esc(e.cout_activite || '')}</p>` : ''}
     <ul class="detail-acts">${(e.activites || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul>
     <div class="card-images">
-      ${images.map((img, n) => `<img class="card-image-thumb" src="${img}" alt="Photo ${n + 1}" onclick="openLightbox('${img}', event)">`).join('')}
+      ${images.map((img, n) => `
+        <figure class="photo-item">
+          <img class="card-image-thumb" src="${img}" alt="Photo ${n + 1}" onclick="openLightbox(this.src, event)">
+          <button class="photo-del" onclick="removePhoto('${e.id}', ${n})" aria-label="Supprimer la photo ${n + 1}">×</button>
+          ${n ? `<button class="photo-cover" onclick="coverPhoto('${e.id}', ${n})">Mettre en grand</button>` : ''}
+        </figure>`).join('')}
       <label class="add-image-btn">
         <input type="file" accept="image/*" style="display:none" data-etape="${e.id}" class="image-upload-input" multiple>
         <span>+ Photo</span>
@@ -298,3 +305,45 @@ saveEtape = function () {
   saveLocal();
   render();
 };
+
+// ── Photos ajoutées par vous ──
+// La première photo d'une étape est celle affichée en grand et sur les cartes.
+// Les photos sont enregistrées avec le programme : on en limite le poids total.
+const PHOTO_LIMIT = 5e6;
+
+// un seul écouteur pour tous les boutons, y compris ceux redessinés
+bindImageUploads = function () {};
+document.addEventListener('change', async ev => {
+  const input = ev.target.closest?.('.image-upload-input');
+  if (!input) return;
+  const id = input.dataset.etape;
+  const added = [];
+  for (const file of Array.from(input.files)) added.push(await readFileAsDataUrl(file));
+  input.value = '';
+  const e = DATA.etapes.find(x => x.id === id);
+  if (!e || !added.length) return;
+  const size = JSON.stringify(DATA).length + added.join('').length;
+  if (size > PHOTO_LIMIT) {
+    alert('Plus assez de place pour les photos. Supprimez-en une avant d\u2019en ajouter.');
+    return;
+  }
+  e.images = [...added, ...(e.images || [])];
+  saveLocal();
+  render();
+});
+
+function removePhoto(id, n) {
+  const e = DATA.etapes.find(x => x.id === id);
+  if (!e || !confirm('Supprimer cette photo ?')) return;
+  e.images.splice(n, 1);
+  saveLocal();
+  render();
+}
+
+function coverPhoto(id, n) {
+  const e = DATA.etapes.find(x => x.id === id);
+  if (!e) return;
+  e.images.unshift(...e.images.splice(n, 1));
+  saveLocal();
+  render();
+}

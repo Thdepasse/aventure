@@ -180,13 +180,13 @@ function readFileAsDataUrl(file) {
     const img = new Image();
     const src = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const k = Math.min(1, 1300 / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * k);
       c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(src);
-      resolve(c.toDataURL('image/jpeg', 0.78));
+      resolve(c.toDataURL('image/jpeg', 0.72));
     };
     img.onerror = () => { URL.revokeObjectURL(src); alert('Image illisible.'); reject(new Error('image')); };
     img.src = src;

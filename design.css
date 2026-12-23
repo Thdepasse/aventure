@@ -291,6 +291,14 @@ body[data-view="budget"] #stats-grid, body[data-view="budget"] #season-alert-box
 .bud details summary span::before { content: '▸ '; }
 .bud details[open] summary span::before { content: '▾ '; }
 
+/* ── photos ajoutées ── */
+.hero-photo { cursor: pointer; border: 1px solid rgba(255,255,255,.55); border-radius: 40px; padding: 12px 20px; font-size: 14px; font-weight: 600; background: rgba(3,20,26,.45); }
+.hero-photo:hover, .hero-photo:focus-within { border-color: #ffb22e; }
+.hero-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.photo-item { position: relative; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.photo-del { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(3,20,26,.7); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
+.photo-cover { border: 0; background: none; color: var(--lagoon); font: 600 12px 'Figtree', system-ui, sans-serif; cursor: pointer; }
+
 /* ── mobile ── */
 @media (max-width: 960px) {
   .bud-summary { grid-template-columns: 1fr; gap: 18px; padding: 20px; }
