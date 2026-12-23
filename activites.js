@@ -12,9 +12,29 @@ const linkLabel = url => {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return 'Lien'; }
 };
 
+// le jour est compté à partir du début de l'étape : il la suit si on la déplace (0 = pas encore choisi)
+const stageDays = s => Math.max(1, s.e.duree || 0);
+
+function dayOptions(stageId, day) {
+  return stageList().map(s => {
+    const options = Array.from({ length: stageDays(s) }, (_, i) =>
+      `<option value="${s.e.id}:${i + 1}" ${s.e.id === stageId && day === i + 1 ? 'selected' : ''}>Jour ${s.from + i}, ${esc(s.e.ville)}</option>`).join('');
+    const none = s.e.id === stageId && !day ? `<option value="${s.e.id}:0" selected>Jour à choisir</option>` : '';
+    return none + options;
+  }).join('');
+}
+
 function activitiesHtml(e) {
+  const here = stageList().find(s => s.e.id === e.id);
+  const dayOf = raw => {
+    const day = Number(activityData(raw).jour) || 0;
+    return here && day <= stageDays(here) ? day : 0;
+  };
+  // triées par jour, celles sans jour à la fin
+  const sorted = (e.activites || []).map((raw, n) => ({ raw, n }))
+    .sort((a, b) => (dayOf(a.raw) || 999) - (dayOf(b.raw) || 999) || a.n - b.n);
   return `
-  <ul class="act-list">${(e.activites || []).map((raw, n) => {
+  <ul class="act-list">${sorted.map(({ raw, n }) => {
     const a = activityData(raw);
     const liens = (a.liens || []).filter(l => l.url);
     return `
@@ -23,6 +43,7 @@ function activitiesHtml(e) {
       <div class="act-body">
         <div class="act-head"><strong>${esc(a.nom || '')}</strong>${a.prix ? `<span class="act-price">${Number(a.prix).toLocaleString('fr-BE')} €</span>` : ''}</div>
         ${a.description ? `<p>${esc(a.description)}</p>` : ''}
+        <select class="act-day" aria-label="Jour de ${esc(a.nom || '')}" onchange="moveActivity('${e.id}', ${n}, this.value)">${dayOptions(e.id, dayOf(raw))}</select>
         ${liens.length ? `<div class="act-links">${liens.map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer">${esc(linkLabel(l.url))}</a>`).join('')}</div>` : ''}
       </div>
       <div class="act-tools">
@@ -134,7 +155,8 @@ function saveActivity(ev) {
   if (!e || !nom) return;
   const liens = val('af-liens').split(/\s+/).filter(Boolean)
     .map(u => ({ url: /^https?:\/\//i.test(u) ? u : 'https://' + u }));
-  const activity = { nom, description: val('af-desc'), prix: Number(val('af-prix')) || 0, liens, photo: activityEdit.photo };
+  const activity = { nom, description: val('af-desc'), prix: Number(val('af-prix')) || 0, liens, photo: activityEdit.photo,
+    jour: Number(activityData(activityEdit.original === null ? null : JSON.parse(activityEdit.original)).jour) || 0 };
 
   const list = [...(e.activites || [])];
   // le programme a pu être rechargé entre-temps : on retrouve la même activité
@@ -157,4 +179,20 @@ function removeActivity(id, n) {
   e.activites.splice(n, 1);
   saveLocal();
   redrawKeepingPlace();
+}
+
+function moveActivity(id, n, target) {
+  const [toId, day] = target.split(':');
+  const from = DATA.etapes.find(x => x.id === id);
+  const to = DATA.etapes.find(x => x.id === toId);
+  if (!from || !to || from.activites?.[n] === undefined) return;
+  const activity = { ...activityData(from.activites[n]), jour: Number(day) };
+  if (from === to) from.activites[n] = activity;
+  else {
+    from.activites.splice(n, 1);
+    to.activites = [...(to.activites || []), activity];
+  }
+  saveLocal();
+  redrawKeepingPlace();
+  if (from !== to) showSyncStatus(`Déplacée vers ${to.ville}`, false);
 }
