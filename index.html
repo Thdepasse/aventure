@@ -3110,7 +3110,7 @@ function editEtape(id, event) {
   document.getElementById('f-duree').value = e.duree ?? 3;
   document.getElementById('f-budget').value = e.budget_jour || 35;
   document.getElementById('f-description').value = e.description || '';
-  document.getElementById('f-activites').value = (e.activites||[]).join(', ');
+  document.getElementById('f-activites').value = (e.activites||[]).map(activityName).join(', ');
   document.getElementById('f-transport').value = e.transport || '';
   document.getElementById('f-s2').value = e.saisons?.['juil-aout']?.meteo || '';
   document.getElementById('modal-overlay').classList.add('open');
@@ -3132,7 +3132,12 @@ function saveEtape() {
       e.duree = Math.max(0, parseInt(document.getElementById('f-duree').value) || 0);
       e.budget_jour = parseInt(document.getElementById('f-budget').value) || 0;
       e.description = document.getElementById('f-description').value;
-      e.activites = document.getElementById('f-activites').value.split(',').map(s=>s.trim()).filter(Boolean);
+      const known = [...(e.activites || [])];
+      e.activites = document.getElementById('f-activites').value.split(',').map(s=>s.trim()).filter(Boolean)
+        .map(nom => {   // on garde les fiches détaillées, même avec deux activités de même nom
+          const i = known.findIndex(a => activityName(a) === nom);
+          return i < 0 ? nom : known.splice(i, 1)[0];
+        });
       e.transport = document.getElementById('f-transport').value || '';
       if (!e.saisons) e.saisons = {};
       e.saisons['juil-aout'] = { meteo: s2, conseil: e.saisons['juil-aout']?.conseil || '' };
@@ -3244,6 +3249,7 @@ document.addEventListener('keydown', e => {
 // init() est lancé après le chargement de journey.js
 </script>
 <script src="journey.js"></script>
+<script src="activites.js"></script>
 <script src="equip.js"></script>
 <script src="carte.js"></script>
 <script src="budget.js"></script>
