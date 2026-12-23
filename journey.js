@@ -101,7 +101,11 @@ function stageDetail(s, list) {
     <h2>${esc(e.emoji || '')} ${esc(e.ville)}</h2>
     <p class="detail-desc">${esc(e.description)}</p>
     ${e.highlight ? `<p class="detail-highlight"><strong>${esc(e.highlight)}</strong> ${esc(e.cout_activite || '')}</p>` : ''}
-    <ul class="detail-acts">${(e.activites || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+    <ul class="detail-acts">${(e.activites || []).map((a, n) => `<li>${esc(a)}<button onclick="removeActivity('${e.id}', ${n})" aria-label="Retirer ${esc(a)}">×</button></li>`).join('')}</ul>
+    <form class="act-add" onsubmit="addActivity(event, '${e.id}')">
+      <input id="act-new" maxlength="80" placeholder="Ajouter une activité" aria-label="Nouvelle activité" autocomplete="off">
+      <button type="submit">Ajouter</button>
+    </form>
     <div class="card-images">
       ${images.map((img, n) => `
         <figure class="photo-item">
@@ -349,4 +353,28 @@ function coverPhoto(id, n) {
   e.images.unshift(...e.images.splice(n, 1));
   saveLocal();
   render();
+}
+
+// ── Activités notées directement dans la fiche ──
+function addActivity(ev, id) {
+  ev.preventDefault();
+  const e = DATA.etapes.find(x => x.id === id);
+  const name = document.getElementById('act-new').value.trim();
+  if (!e || !name) return;
+  e.activites = [...(e.activites || []), name];
+  saveLocal();
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+  document.getElementById('act-new')?.focus({ preventScroll: true });
+}
+
+function removeActivity(id, n) {
+  const e = DATA.etapes.find(x => x.id === id);
+  if (!e) return;
+  e.activites.splice(n, 1);
+  saveLocal();
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
 }
