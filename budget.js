@@ -1,6 +1,6 @@
 // ══════════════════════════════════════════════════════════════
 //  BUDGET — ce qui est prévu, ce qui est payé, qui doit quoi
-//  Les prévisions sont par personne ; les totaux affichés sont à deux.
+//  Tout est pour deux : un prix à l'unité, compté ×1 ou ×2.
 //  Les dépenses sont les montants réellement payés.
 // ══════════════════════════════════════════════════════════════
 
@@ -30,7 +30,12 @@ function budgetRow(id, label, sub, value, unit, planned, paid, handler) {
   return `
   <li class="bud-row ${paid > planned ? 'over' : ''}">
     <div class="bud-name">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
-    <label class="bud-input"><input id="bud-${id}" type="number" min="0" inputmode="numeric" value="${value}" onchange="${handler}(this.dataset.key, this.value)" data-key="${id}"><span>${unit}</span></label>
+    <div class="bud-input">
+      <input id="bud-${id}" type="number" min="0" inputmode="numeric" aria-label="${esc(label)}, prix à l'unité" value="${value}" onchange="${handler}(this.dataset.key, this.value)" data-key="${id}"><span>${unit}</span>
+      <select id="qty-${id}" aria-label="${esc(label)}, quantité" onchange="setBudgetQty(this.dataset.key, this.value)" data-key="${id}">
+        <option value="1" ${qty(id) === 1 ? 'selected' : ''}>×1</option><option value="2" ${qty(id) === 2 ? 'selected' : ''}>×2</option>
+      </select>
+    </div>
     <div class="bud-figures"><b>${fmtEur(planned)}</b><small>${paid ? fmtEur(paid) + ' payés' : 'rien de payé'}</small></div>
     <div class="bud-bar"><span style="width:${share}%"></span></div>
   </li>`;
@@ -40,9 +45,8 @@ function buildBudget() {
   const stages = stageList().filter(x => x.e.duree || x.e.cout_fixe);
   const list = expenses();
   const perStage = stages.reduce((s, x) => s + stageCost(x.e), 0);
-  const perPerson = perStage + POSTES.reduce((s, [k]) => s + (DATA.budget[k] || 0), 0);
-  const planned = perPerson * 2;
-  const budget = (DATA.meta.budget_total || 0) * 2;
+  const planned = perStage + POSTES.reduce((s, [k]) => s + (DATA.budget[k] || 0) * qty(k), 0);
+  const budget = budgetMax();
   const paid = sum(list);
   const left = Math.max(0, planned - paid);
   const margin = budget - Math.max(planned, paid);
@@ -65,9 +69,9 @@ function buildBudget() {
   <div class="bud">
     <section class="bud-summary">
       <div class="bud-total">
-        <span>Voyage prévu, à deux</span>
+        <span>Voyage prévu</span>
         <strong>${fmtEur(planned)}</strong>
-        <span>${fmtEur(perPerson)} par personne</span>
+        <span>pour vous deux</span>
       </div>
       <div class="bud-progress">
         <div class="bud-bar"><span style="width:${planned ? Math.min(100, paid / planned * 100) : 0}%"></span></div>
@@ -75,8 +79,8 @@ function buildBudget() {
         <p class="${margin < 0 ? 'bad' : 'good'}">${margin < 0 ? `Dépasse le budget de ${fmtEur(-margin)}` : `${fmtEur(margin)} de marge sur le budget`}</p>
       </div>
       <div class="bud-settings">
-        <label>Budget max par personne<input id="bud-max" type="number" min="0" inputmode="numeric" value="${DATA.meta.budget_total || 0}" onchange="setBudgetMeta('budget_total', this.value)"></label>
-        <label>Déjà mis de côté, à deux<input id="bud-saved" type="number" min="0" inputmode="numeric" value="${saved}" onchange="setBudgetMeta('epargne', this.value)"></label>
+        <label>Budget max pour deux<input id="bud-max" type="number" min="0" inputmode="numeric" value="${budget}" onchange="setBudgetMeta('budget_deux', this.value)"></label>
+        <label>Déjà mis de côté<input id="bud-saved" type="number" min="0" inputmode="numeric" value="${saved}" onchange="setBudgetMeta('epargne', this.value)"></label>
         <label>Date de départ<input id="bud-date" type="date" value="${departureDate()}" onchange="setBudgetMeta('depart', this.value)"></label>
         <p>${monthly ? `Mettez de côté <b>${fmtEur(monthly)} par mois</b> (${months} mois avant le départ)` : '<b>Le reste à payer est couvert.</b>'}</p>
       </div>
@@ -108,16 +112,16 @@ function buildBudget() {
 
       <section class="bud-card">
         <h2>Prévisions par poste</h2>
-        <p class="bud-hint">Le champ est le montant par personne ; le total à droite est pour vous deux.</p>
+        <p class="bud-hint">Indiquez le prix à l'unité, puis ×2 si vous le payez chacun. Le total à droite est pour vous deux.</p>
         <ul class="bud-rows">
-          ${POSTES.map(([k, l, s]) => budgetRow(k, l, s, DATA.budget[k] || 0, '€', (DATA.budget[k] || 0) * 2, paidFor(k), 'setBudgetPost')).join('')}
+          ${POSTES.map(([k, l, s]) => budgetRow(k, l, s, DATA.budget[k] || 0, '€', (DATA.budget[k] || 0) * qty(k), paidFor(k), 'setBudgetPost')).join('')}
         </ul>
         <details ${budgetStagesOpen ? 'open' : ''} ontoggle="budgetStagesOpen = this.open">
-          <summary><span>Sur place, étape par étape</span><b>${fmtEur(perStage * 2)}</b></summary>
+          <summary><span>Sur place, étape par étape</span><b>${fmtEur(perStage)}</b></summary>
           <ul class="bud-rows">
             ${stages.map(x => budgetRow(x.e.id, x.e.ville, `${x.e.duree} jour${x.e.duree > 1 ? 's' : ''}`,
               x.e.cout_fixe ? x.e.cout_fixe : x.e.budget_jour || 0, x.e.cout_fixe ? '€ forfait' : '€/jour',
-              stageCost(x.e) * 2, paidFor(x.e.id), 'setStageBudget')).join('')}
+              stageCost(x.e), paidFor(x.e.id), 'setStageBudget')).join('')}
           </ul>
         </details>
       </section>
@@ -139,6 +143,7 @@ function budgetChanged() {
 const positive = v => Math.max(0, Number(v) || 0);
 function setBudgetPost(key, v) { DATA.budget[key] = positive(v); budgetChanged(); }
 function setBudgetMeta(key, v) { DATA.meta[key] = key === 'depart' ? v : positive(v); budgetChanged(); }
+function setBudgetQty(key, v) { DATA.meta['x_' + key] = Number(v) === 1 ? 1 : 2; budgetChanged(); }
 function setStageBudget(id, v) {
   const e = DATA.etapes.find(x => x.id === id);
   if (!e) return;

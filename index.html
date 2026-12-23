@@ -905,7 +905,7 @@
         <input class="form-input" id="f-duree" type="number" min="0" value="3">
       </div>
       <div class="form-row">
-        <label class="form-label">Budget/jour (&#8364;)</label>
+        <label class="form-label">Budget/jour pour 1 (&#8364;)</label>
         <input class="form-input" id="f-budget" type="number" min="0" value="35">
       </div>
     </div>
@@ -1471,16 +1471,16 @@ function renderSidebar() {
 const BUDGET_KEYS = ['vol_ar','vols_internes','activites_phares','assurance','vaccins','visas','imprevu'];
 
 function computeTotals() {
-  const life = DATA.etapes.reduce((s,e) => s + (e.cout_fixe || (e.budget_jour||0) * (e.duree||0)), 0);
-  const fixed = BUDGET_KEYS.reduce((s,k) => s + (DATA.budget[k]||0), 0);
+  const life = DATA.etapes.reduce((s,e) => s + stageCost(e), 0);
+  const fixed = BUDGET_KEYS.reduce((s,k) => s + (DATA.budget[k]||0) * qty(k), 0);
   const grand = fixed + life;
-  return { life, fixed, grand, reste: (DATA.meta.budget_total||0) - grand };
+  return { life, fixed, grand, reste: budgetMax() - grand };
 }
 
 function renderStats() {
   const days = totalDays();
   const { grand: totalSpend, reste } = computeTotals();
-  const pct = DATA.meta.budget_total ? Math.round((totalSpend / DATA.meta.budget_total) * 100) : 0;
+  const pct = budgetMax() ? Math.round((totalSpend / budgetMax()) * 100) : 0;
 
   document.getElementById('stats-grid').innerHTML = `
     <div class="stat-card">
@@ -1490,8 +1490,8 @@ function renderStats() {
     </div>
     <div class="stat-card">
       <div class="stat-card-label">Budget total</div>
-      <div class="stat-card-value">${DATA.meta.budget_total.toLocaleString()}<span style="font-size:16px;color:#bbb"> \u20ac</span></div>
-      <div class="stat-card-sub">enveloppe pr\u00e9vue</div>
+      <div class="stat-card-value">${budgetMax().toLocaleString()}<span style="font-size:16px;color:#bbb"> \u20ac</span></div>
+      <div class="stat-card-sub">enveloppe pour vous deux</div>
     </div>
     <div class="stat-card">
       <div class="stat-card-label">D\u00e9penses estim\u00e9es</div>

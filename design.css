@@ -279,7 +279,8 @@ body[data-view="budget"] #stats-grid, body[data-view="budget"] #season-alert-box
 .bud-expenses button { border: 0; background: none; font-size: 20px; color: #8a9ca1; cursor: pointer; padding: 4px 6px; }
 .bud-expenses .empty { color: #5e757b; font-size: 13px; }
 .bud-hint { font-size: 12px; color: #5e757b; margin: -6px 0 8px; }
-.bud-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 108px; gap: 6px 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--paper2); }
+.bud-input select { width: auto; padding: 8px 4px; }
+.bud-row { display: grid; grid-template-columns: minmax(0, 1fr) 176px 92px; gap: 6px 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--paper2); }
 .bud-name { font-size: 14px; font-weight: 600; }
 .bud-input { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #5e757b; white-space: nowrap; }
 .bud-input input { width: 68px; text-align: right; }
@@ -301,6 +302,8 @@ body[data-view="budget"] #stats-grid, body[data-view="budget"] #season-alert-box
 
 /* ── mobile ── */
 @media (max-width: 960px) {
+  .bud .bud-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .bud-row .bud-name { grid-column: 1 / -1; }
   .bud-summary { grid-template-columns: 1fr; gap: 18px; padding: 20px; }
   .bud-cols { grid-template-columns: minmax(0, 1fr); }
   .map-body { display: flex; flex-direction: column-reverse; height: auto; }

@@ -43,7 +43,10 @@ function stageList() {
 
 const dayLabel = s => s.from === s.to ? `Jour ${s.from}` : `Jours ${s.from} à ${s.to}`;
 const durationLabel = n => n ? `${n} jour${n > 1 ? 's' : ''}` : 'jour du vol';
-const stageCost = e => e.cout_fixe || (e.budget_jour || 0) * (e.duree || 0);
+// Tout est compté pour deux : chaque montant est un prix à l'unité, multiplié par 1 ou 2 (2 par défaut).
+const qty = key => Number(DATA.meta['x_' + key]) === 1 ? 1 : 2;
+const budgetMax = () => DATA.meta.budget_deux ?? (DATA.meta.budget_total || 0) * 2;
+const stageCost = e => (e.cout_fixe || (e.budget_jour || 0) * (e.duree || 0)) * qty(e.id);
 
 function stagePhoto(e, size) {
   if (e.images && e.images.length) return e.images[0];
@@ -89,8 +92,8 @@ function stageDetail(s, list) {
   const tr = TRANSPORTS[e.transport];
   const arrive = [tr ? `${tr.emoji} ${tr.label}` : '', esc(e.transport_arrivee || '')].filter(Boolean).join('<br>');
   const cost = e.cout_fixe
-    ? `${e.cout_fixe} € <small>forfait</small>`
-    : `${stageCost(e)} € <small>${e.budget_jour || 0} € par jour</small>`;
+    ? `${stageCost(e)} € <small>forfait de ${e.cout_fixe} € ×${qty(e.id)}</small>`
+    : `${stageCost(e)} € <small>${e.budget_jour || 0} € par jour ×${qty(e.id)}</small>`;
   const images = e.images || [];
 
   return `
