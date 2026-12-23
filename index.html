@@ -1468,11 +1468,9 @@ function renderSidebar() {
   updateTopbarSeason();
 }
 
-const BUDGET_KEYS = ['vol_ar','vols_internes','activites_phares','assurance','vaccins','visas','imprevu'];
-
 function computeTotals() {
   const life = DATA.etapes.reduce((s,e) => s + stageCost(e), 0);
-  const fixed = BUDGET_KEYS.reduce((s,k) => s + (DATA.budget[k]||0) * qty(k), 0);
+  const fixed = postes().reduce((s,p) => s + (DATA.budget[p.id]||0) * qty(p.id), 0);
   const grand = fixed + life;
   return { life, fixed, grand, reste: budgetMax() - grand };
 }
