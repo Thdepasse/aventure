@@ -3108,7 +3108,7 @@ function editEtape(id, event) {
   document.getElementById('f-pays').value = e.pays || 'Philippines';
   document.getElementById('f-ville').value = e.ville || '';
   document.getElementById('f-duree').value = e.duree ?? 3;
-  document.getElementById('f-budget').value = e.budget_jour || 35;
+  document.getElementById('f-budget').value = e.budget_jour ?? 35;
   document.getElementById('f-description').value = e.description || '';
   document.getElementById('f-activites').value = (e.activites||[]).map(activityName).join(', ');
   document.getElementById('f-transport').value = e.transport || '';

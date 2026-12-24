@@ -46,7 +46,31 @@ const durationLabel = n => n ? `${n} jour${n > 1 ? 's' : ''}` : 'jour du vol';
 // Tout est compté pour deux : chaque montant est un prix à l'unité, multiplié par 1 ou 2 (2 par défaut).
 const qty = key => Number(DATA.meta['x_' + key]) === 1 ? 1 : 2;
 const budgetMax = () => DATA.meta.budget_deux ?? (DATA.meta.budget_total || 0) * 2;
-const stageCost = e => (e.cout_fixe || (e.budget_jour || 0) * (e.duree || 0)) * qty(e.id);
+// logement (par nuit, pour deux) et nourriture (par jour et par personne) remplacent l'ancien forfait dès qu'un des deux est rempli
+const hasDetail = e => [e.cout_logement, e.cout_nourriture].some(v => v !== undefined && v !== null && v !== '');
+const stageCost = e => hasDetail(e)
+  ? ((e.cout_logement || 0) + (e.cout_nourriture || 0) * 2) * (e.duree || 0)
+  : (e.cout_fixe || (e.budget_jour || 0) * (e.duree || 0)) * qty(e.id);
+
+function setStageDetail(id, key, v) {
+  const e = DATA.etapes.find(x => x.id === id);
+  if (!e) return;
+  if (v === '') delete e[key];
+  else e[key] = positive(v);
+  budgetChanged();
+}
+
+function costHtml(e) {
+  const forfait = e.cout_fixe
+    ? `forfait de ${e.cout_fixe} € ×${qty(e.id)}`
+    : `${e.budget_jour || 0} € par jour ×${qty(e.id)}`;
+  const field = (key, unit, label) => `
+    <span class="cost-field"><input id="${key}-${e.id}" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="${label}" value="${e[key] ?? ''}" onchange="setStageDetail('${e.id}', '${key}', this.value)"> ${unit}</span>`;
+  return `${e.duree ? `
+      <dt>Logement</dt><dd>${field('cout_logement', '€ par nuit', 'Logement, par nuit pour vous deux')}<small>pour vous deux</small></dd>
+      <dt>Nourriture</dt><dd>${field('cout_nourriture', '€ par jour', 'Nourriture, par jour et par personne')}<small>par personne</small></dd>` : ''}
+      <dt>Coût</dt><dd>${stageCost(e)} € <small>${hasDetail(e) ? `logement et nourriture, ${e.duree} jour${e.duree > 1 ? 's' : ''}, à deux` : forfait}</small></dd>`;
+}
 
 function stagePhoto(e, size) {
   if (e.images && e.images.length) return e.images[0];
@@ -91,9 +115,6 @@ function stageDetail(s, list) {
   const season = e.saisons?.[currentSeason] || {};
   const tr = TRANSPORTS[e.transport];
   const arrive = [tr ? `${tr.emoji} ${tr.label}` : '', esc(e.transport_arrivee || '')].filter(Boolean).join('<br>');
-  const cost = e.cout_fixe
-    ? `${stageCost(e)} € <small>forfait de ${e.cout_fixe} € ×${qty(e.id)}</small>`
-    : `${stageCost(e)} € <small>${e.budget_jour || 0} € par jour ×${qty(e.id)}</small>`;
   const images = e.images || [];
 
   return `
@@ -121,7 +142,7 @@ function stageDetail(s, list) {
       <dt>Quand</dt><dd>${dayLabel(s)} <small>${durationLabel(e.duree)}</small></dd>
       ${arrive ? `<dt>Y aller</dt><dd>${arrive}</dd>` : ''}
       <dt>Dormir</dt><dd>${esc(e.logement || 'À définir')}</dd>
-      <dt>Coût</dt><dd>${cost}</dd>
+      ${costHtml(e)}
       ${season.meteo ? `<dt>Météo</dt><dd>${esc(season.meteo)}<br><span class="card-season-badge ${seasonBadgeClass(season.conseil || '')}">${esc(season.conseil || '')}</span></dd>` : ''}
     </dl>
     <div class="card-actions">

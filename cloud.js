@@ -17,7 +17,7 @@ try { localStorage.removeItem('gh_token'); } catch (e) {}
 // La base est modifiable par tous : rien de ce qui en vient ne doit
 // pouvoir être interprété comme du code par la page.
 const ID_KEYS = ['id', 'etape', 'couleur', 'bg', 'pays_code', 'theme', 'sub', 'type', 'transport', 'source'];
-const NUM_KEYS = ['duree', 'ordre', 'budget_jour', 'cout_fixe', 'budget_total', 'prix', 'poids', 'lat', 'lng'];
+const NUM_KEYS = ['duree', 'ordre', 'budget_jour', 'cout_fixe', 'cout_logement', 'cout_nourriture', 'budget_total', 'prix', 'poids', 'lat', 'lng'];
 const URL_KEYS = ['photo', 'url'];
 
 function cleanUrl(v) {

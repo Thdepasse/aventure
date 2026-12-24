@@ -107,10 +107,13 @@ body[data-view="carte"] #stats-grid, body[data-view="carte"] #season-alert-box {
 .detail .add-image-btn { width: 132px; height: 96px; border-radius: 12px; border-color: #a9bcbf; color: #5e757b; font-size: 13px; }
 .detail .card-notes { min-height: 96px; background: #fff; font-size: 15px; border-radius: 12px; }
 .detail-side { align-self: start; background: #fff; border-radius: 22px; padding: 26px; box-shadow: var(--shadow-lg); }
-.detail-side dl { display: grid; grid-template-columns: 70px 1fr; gap: 16px 12px; line-height: 1.45; }
+.detail-side dl { display: grid; grid-template-columns: 82px 1fr; gap: 16px 12px; line-height: 1.45; }
 .detail-side dt { color: #5e757b; }
 .detail-side dd { font-weight: 500; }
 .detail-side dd small { display: block; font-weight: 400; color: #5e757b; }
+.cost-field { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.cost-field input { width: 84px; border: 1px solid var(--paper3); border-radius: 10px; background: var(--paper); color: var(--ink); padding: 6px 10px; font: 500 15px 'Figtree', system-ui, sans-serif; }
+.bud-detail { font-size: 13px; line-height: 1.5; color: #5e757b; }
 .detail-side .card-season-badge { display: inline-block; margin-top: 6px; border-radius: 8px; }
 .detail-side .card-actions { flex-wrap: wrap; margin-top: 22px; padding-top: 18px; }
 .detail-side .card-action-btn { flex: 1 1 auto; justify-content: center; }
