@@ -46,11 +46,8 @@ const durationLabel = n => n ? `${n} jour${n > 1 ? 's' : ''}` : 'jour du vol';
 // Tout est compté pour deux : chaque montant est un prix à l'unité, multiplié par 1 ou 2 (2 par défaut).
 const qty = key => Number(DATA.meta['x_' + key]) === 1 ? 1 : 2;
 const budgetMax = () => DATA.meta.budget_deux ?? (DATA.meta.budget_total || 0) * 2;
-// logement (par nuit, pour deux) et nourriture (par jour et par personne) remplacent l'ancien forfait dès qu'un des deux est rempli
-const hasDetail = e => [e.cout_logement, e.cout_nourriture].some(v => v !== undefined && v !== null && v !== '');
-const stageCost = e => hasDetail(e)
-  ? ((e.cout_logement || 0) + (e.cout_nourriture || 0) * 2) * (e.duree || 0)
-  : (e.cout_fixe || (e.budget_jour || 0) * (e.duree || 0)) * qty(e.id);
+// coût d'une étape : logement (par nuit, pour deux) + nourriture (par jour et par personne)
+const stageCost = e => ((e.cout_logement || 0) + (e.cout_nourriture || 0) * 2) * (e.duree || 0);
 
 function setStageDetail(id, key, v) {
   const e = DATA.etapes.find(x => x.id === id);
@@ -61,17 +58,14 @@ function setStageDetail(id, key, v) {
 }
 
 function costHtml(e) {
-  const forfait = e.cout_fixe
-    ? `forfait de ${e.cout_fixe} € ×${qty(e.id)}`
-    : `${e.budget_jour || 0} € par jour ×${qty(e.id)}`;
   const field = (key, unit, label) => `
     <span class="cost-field"><input id="${key}-${e.id}" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="${label}" value="${e[key] ?? ''}" onchange="setStageDetail('${e.id}', '${key}', this.value)"> ${unit}</span>`;
   return `${e.duree ? `
       <dt>Logement</dt><dd>${field('cout_logement', '€ par nuit', 'Logement, par nuit pour vous deux')}<small>pour vous deux</small></dd>
       <dt>Nourriture</dt><dd>${field('cout_nourriture', '€ par jour', 'Nourriture, par jour et par personne')}<small>par personne</small></dd>` : ''}
-      <dt>Coût total</dt><dd>${stageCost(e)} € <small>${hasDetail(e)
-        ? `logement et nourriture, ${e.duree} jour${e.duree > 1 ? 's' : ''}, à deux`
-        : stageCost(e) ? `estimation (${forfait}), remplacée dès que vous remplissez les prix ci-dessus` : e.duree ? 'calculé à partir des deux prix ci-dessus' : ''}</small></dd>`;
+      <dt>Coût total</dt><dd>${stageCost(e)} € <small>${!e.duree ? '' : stageCost(e)
+        ? `${e.duree} × ${e.cout_logement || 0} € de logement et ${e.duree} × 2 × ${e.cout_nourriture || 0} € de nourriture`
+        : 'à partir des deux prix ci-dessus'}</small></dd>`;
 }
 
 function stagePhoto(e, size) {

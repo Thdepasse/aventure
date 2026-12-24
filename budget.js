@@ -29,14 +29,16 @@ function departureDate() {
   return /^\d{4}-\d{2}-\d{2}$/.test(DATA.meta.depart || '') ? DATA.meta.depart : '2027-07-01';
 }
 
-// étape détaillée : les montants se modifient sur sa fiche
+// une étape : les deux mêmes prix que sur sa fiche
 function detailRow(e, paid) {
   const planned = stageCost(e);
   const share = planned ? Math.min(100, paid / planned * 100) : (paid ? 100 : 0);
+  const field = (key, label) => `
+    <label>${label}<input id="bud-${key}-${e.id}" type="number" min="0" inputmode="numeric" placeholder="0" value="${e[key] ?? ''}" onchange="setStageDetail('${e.id}', '${key}', this.value)">€</label>`;
   return `
   <li class="bud-row ${paid > planned ? 'over' : ''}">
     <div class="bud-name">${esc(e.ville)}<small>${e.duree} jour${e.duree > 1 ? 's' : ''}</small></div>
-    <div class="bud-detail">Logement ${e.cout_logement || 0} € par nuit<br>Nourriture ${e.cout_nourriture || 0} € par jour et par personne</div>
+    <div class="bud-detail">${field('cout_logement', 'Logement / nuit')}${field('cout_nourriture', 'Nourriture / jour / pers.')}</div>
     <div class="bud-figures"><b>${fmtEur(planned)}</b><small>${paid ? fmtEur(paid) + ' payés' : 'rien de payé'}</small></div>
     <span></span>
     <div class="bud-bar"><span style="width:${share}%"></span></div>
@@ -63,7 +65,7 @@ function budgetRow(id, label, sub, value, unit, planned, paid, handler, isPost) 
 }
 
 function buildBudget() {
-  const stages = stageList().filter(x => x.e.duree || x.e.cout_fixe);
+  const stages = stageList().filter(x => x.e.duree);
   const list = expenses();
   const perStage = stages.reduce((s, x) => s + stageCost(x.e), 0);
   const planned = perStage + postes().reduce((s, p) => s + (DATA.budget[p.id] || 0) * qty(p.id), 0);
@@ -146,9 +148,7 @@ function buildBudget() {
         <details ${budgetStagesOpen ? 'open' : ''} ontoggle="budgetStagesOpen = this.open">
           <summary><span>Sur place, étape par étape</span><b>${fmtEur(perStage)}</b></summary>
           <ul class="bud-rows">
-            ${stages.map(x => hasDetail(x.e) ? detailRow(x.e, paidFor(x.e.id)) : budgetRow(x.e.id, x.e.ville, `${x.e.duree} jour${x.e.duree > 1 ? 's' : ''}`,
-              x.e.cout_fixe ? x.e.cout_fixe : x.e.budget_jour || 0, x.e.cout_fixe ? '€ forfait' : '€/jour',
-              stageCost(x.e), paidFor(x.e.id), 'setStageBudget')).join('')}
+            ${stages.map(x => detailRow(x.e, paidFor(x.e.id))).join('')}
           </ul>
         </details>
       </section>
@@ -171,13 +171,6 @@ const positive = v => Math.max(0, Number(v) || 0);
 function setBudgetPost(key, v) { DATA.budget[key] = positive(v); budgetChanged(); }
 function setBudgetMeta(key, v) { DATA.meta[key] = key === 'depart' ? v : positive(v); budgetChanged(); }
 function setBudgetQty(key, v) { DATA.meta['x_' + key] = Number(v) === 1 ? 1 : 2; budgetChanged(); }
-function setStageBudget(id, v) {
-  const e = DATA.etapes.find(x => x.id === id);
-  if (!e) return;
-  e[e.cout_fixe ? 'cout_fixe' : 'budget_jour'] = positive(v);
-  budgetChanged();
-}
-
 function addExpense(ev) {
   ev.preventDefault();
   const val = id => document.getElementById(id).value;

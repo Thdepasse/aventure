@@ -3122,7 +3122,7 @@ function editEtape(id, event) {
   document.getElementById('modal-overlay').classList.add('open');
 }
 
-// un champ vidé retire le montant, l'ancienne estimation par jour reprend alors
+// un champ vidé retire le montant
 function formCosts(stage) {
   const out = {};
   for (const [field, key] of [['f-logement', 'cout_logement'], ['f-nourriture', 'cout_nourriture']]) {
