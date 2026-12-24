@@ -69,7 +69,9 @@ function costHtml(e) {
   return `${e.duree ? `
       <dt>Logement</dt><dd>${field('cout_logement', '€ par nuit', 'Logement, par nuit pour vous deux')}<small>pour vous deux</small></dd>
       <dt>Nourriture</dt><dd>${field('cout_nourriture', '€ par jour', 'Nourriture, par jour et par personne')}<small>par personne</small></dd>` : ''}
-      <dt>Coût</dt><dd>${stageCost(e)} € <small>${hasDetail(e) ? `logement et nourriture, ${e.duree} jour${e.duree > 1 ? 's' : ''}, à deux` : forfait}</small></dd>`;
+      <dt>Coût total</dt><dd>${stageCost(e)} € <small>${hasDetail(e)
+        ? `logement et nourriture, ${e.duree} jour${e.duree > 1 ? 's' : ''}, à deux`
+        : stageCost(e) ? `estimation (${forfait}), remplacée dès que vous remplissez les prix ci-dessus` : e.duree ? 'calculé à partir des deux prix ci-dessus' : ''}</small></dd>`;
 }
 
 function stagePhoto(e, size) {
@@ -149,8 +151,6 @@ function stageDetail(s, list) {
       <button class="card-action-btn primary" onclick="editEtape('${e.id}', event)">Modifier</button>
       <button class="card-action-btn" onclick="moveEtape('${e.id}', -1, event)">Placer plus tôt</button>
       <button class="card-action-btn" onclick="moveEtape('${e.id}', 1, event)">Placer plus tard</button>
-      <button class="card-action-btn" onclick="openInsertModal('${prev ? prev.e.id : ''}')">Intercaler avant</button>
-      <button class="card-action-btn" onclick="openInsertModal('${e.id}')">Intercaler après</button>
       <button class="card-action-btn danger" onclick="deleteEtape('${e.id}', event)">Supprimer</button>
     </div>
   </aside>
