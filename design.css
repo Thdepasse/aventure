@@ -373,3 +373,6 @@ body[data-view="budget"] #stats-grid, body[data-view="budget"] #season-alert-box
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* champs alignés même quand un libellé passe sur deux lignes */
+.form-row-2 > .form-row { display: flex; flex-direction: column; justify-content: flex-end; }
